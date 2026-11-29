@@ -11,9 +11,9 @@ export default defineConfig({
     channel: process.env.PLAYWRIGHT_CHANNEL || undefined, trace: 'retain-on-failure' },
   webServer: [
     {
-      command: 'uv run --project ../backend uvicorn app.main:app --app-dir ../backend --host 127.0.0.1 --port 8000 --ws-max-size 131072',
+      command: `uv run ${process.env.SPEECH_REAL==='1'?'--extra speech':''} --project ../backend uvicorn app.main:app --app-dir ../backend --host 127.0.0.1 --port 8000 --ws-max-size 131072`,
       url: 'http://127.0.0.1:8000/api/health',
-      env: { BC_DB_PATH: join(tmpdir(), `borderless-e2e-${randomUUID()}.sqlite3`) },
+      env: { ...(process.env.SPEECH_FAILURE==='1'?{BC_SPEECH_MODELS_DIR:'/private/tmp/borderless-intentionally-missing-models'}:{}), BC_DB_PATH: join(tmpdir(), `borderless-e2e-${randomUUID()}.sqlite3`) },
       reuseExistingServer: false,
     },
     { command: 'pnpm dev', url: 'http://127.0.0.1:5173', reuseExistingServer: false },

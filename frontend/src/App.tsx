@@ -38,6 +38,6 @@ export default function App() {
       <Route path="/catalog/:productId" element={<CatalogDetail />} />
       <Route path="*" element={<section><h2>页面不存在 / Page not found</h2></section>} />
     </Routes></main>
-    <footer>TASK-003 · 直播媒体 / Live media · 本地运行 / Local-first</footer>
+    <footer>TASK-004 · 实时字幕 / Live subtitles · 本地运行 / Local-first</footer>
   </div>;
 }

@@ -1,4 +1,5 @@
-import type { SignalEvent, SessionSnapshot } from '../../../contracts/types';
+import { SpeechAudio } from './SpeechAudio';
+import type { SpeechEvent, SubtitlePreference, SignalEvent, SessionSnapshot } from '../../../contracts/types';
 
 export interface MediaState {
   status: string;
@@ -7,11 +8,26 @@ export interface MediaState {
   local: MediaStream | null;
   remote: MediaStream | null;
   connected: number;
+  speech: SpeechEvent | null;
+  transcript: string;
+  subtitle: string;
+  speechLatency: number | null;
+  speechError: string;
 }
 
 // One instance per mounted route. No media/sockets are acquired in the constructor.
 export class MediaSession {
-  state: MediaState = { status: 'idle', error: '', snapshot: null, local: null, remote: null, connected: 0 };
+  state: MediaState = { status: 'idle', error: '', snapshot: null, local: null, remote: null, connected: 0, speech:null, transcript:'', subtitle:'', speechLatency:null, speechError:'' };
+  private audio: SpeechAudio | null = null;
+  private capability = '';
+  private peerId = '';
+  private liveAt = 0;
+  private aiEnabled = false;
+  private speechGeneration = -1;
+  private speechStatus = '';
+  private speechSequence = -1;
+  private subtitleTimer?: ReturnType<typeof setTimeout>;
+  private preference: SubtitlePreference = {language:'en',enabled:true,include_original:false,revision:0};
   private socket: WebSocket | null = null;
   private peers = new Map<string, RTCPeerConnection>();
   private pending = new Map<string, RTCIceCandidateInit[]>();
@@ -102,7 +118,8 @@ export class MediaSession {
       this.closePeers();
       if (this.role === 'viewer' && this.desired && this.retries < 3 && !this.disposed) {
         const delay = 1000 * 2 ** this.retries++;
-        this.update({ status: 'reconnecting', remote: null, error: `正在重连 (${this.retries}/3) / Reconnecting` });
+        clearTimeout(this.subtitleTimer);
+        this.update({ status: 'reconnecting', remote: null, subtitle:'',transcript:'',speech:null, error: `正在重连 (${this.retries}/3) / Reconnecting` });
         this.retry = setTimeout(() => { this.retry = undefined; this.connect(); }, delay);
       } else {
         this.stop();
@@ -111,6 +128,37 @@ export class MediaSession {
     };
   }
   private async receive(event: SignalEvent) {
+    if (event.type === 'speech' && event.speech_event) {
+      const speech=event.speech_event;
+      if(speech.session_id!==this.state.snapshot?.session_id || speech.generation<this.speechGeneration)return;
+      if(speech.preference_revision!=null && this.role==='viewer' && speech.preference_revision!==this.preference.revision)return;
+      if(speech.generation>this.speechGeneration){this.speechSequence=-1;this.update({transcript:'',subtitle:''});this.audio?.stop();this.audio=null;}
+      this.speechGeneration=speech.generation;
+      if(speech.type==='clear'){this.update({transcript:'',subtitle:''});return;}
+      this.update({speech:{...speech,status:speech.status || this.state.speech?.status || null}});
+      if(speech.type==='status' && speech.status){
+        this.speechStatus=speech.status.state;
+        if(this.role==='seller' && this.aiEnabled && this.state.local?.getAudioTracks()[0]?.enabled && speech.status.state==='ready' && !this.audio){
+          this.audio=new SpeechAudio(this.state.local.getAudioTracks()[0],speech.session_id,this.peerId,this.capability,speech.generation,this.liveAt,message=>{
+            this.aiEnabled=false;this.audio=null;this.update({speechError:message});
+            this.send({type:'speech.control',speech_control:{enabled:false,muted:false,source_language:'en'}});
+            this.update({speech:{...speech,status:{...speech.status!,state:'error',message}}});
+          });
+          void this.audio.start();
+        }
+      }
+      const original=speech.transcript;
+      if(original && (this.role==='viewer' || (this.aiEnabled && this.state.local?.getAudioTracks()[0]?.enabled))) this.update({transcript:original.text,speechLatency:this.role==='seller'?performance.now()-this.liveAt-original.capture_end_ms:null});
+      const translated=speech.translation;
+      if(translated && this.role==='viewer' && this.preference.enabled && translated.target_language===this.preference.language && translated.sequence>this.speechSequence){
+        this.speechSequence=translated.sequence;
+        this.update({subtitle:translated.translated_text});
+        clearTimeout(this.subtitleTimer);this.subtitleTimer=setTimeout(()=>this.update({subtitle:''}),12000);
+        const observed={...translated,received_at:Date.now(),preference_revision:this.preference.revision};
+        window.dispatchEvent(new CustomEvent('borderless-subtitle',{detail:observed}));
+      }
+      return;
+    }
     if (event.type === 'error') {
       // A viewer can leave while its offer/candidates are still in flight.
       if (event.code === 'target' && event.target_id) {
@@ -123,6 +171,7 @@ export class MediaSession {
         this.update({error:'商品不可用，请重新选择 / Product unavailable; select again'});
         return;
       }
+      if(event.code?.startsWith('speech')) {this.update({speech:{type:'status',session_id:this.state.snapshot!.session_id,generation:this.speechGeneration,preference_revision:null,transcript:null,translation:null,status:{state:'error',message:event.message || 'Speech error',provider:'local',queue_depth:0,targets:[],load_ms:null,warmup_ms:null}}});return;}
       this.desired = '';
       this.stop();
       this.update({status:'error', error:`${event.code}: ${event.message}`});
@@ -130,6 +179,11 @@ export class MediaSession {
     }
     if ((event.type === 'registered' || event.type === 'snapshot') && event.snapshot) {
       const snapshot = event.snapshot;
+      if(event.type==='registered'){
+        this.peerId=event.peer_id!;this.capability=event.speech_capability || '';
+        if(this.role==='viewer')this.send({type:'speech.preference',speech_preference:{...this.preference,revision:++this.preference.revision}});
+      }
+      if(this.role==='seller' && snapshot.state==='live' && !this.liveAt)this.liveAt=performance.now();
       this.update({ snapshot, status: snapshot.state, error: '' });
       if (snapshot.state === 'ended' || snapshot.state === 'stopping') {
         if (snapshot.state === 'ended') { this.stop(); this.update({status:'ended', snapshot}); }
@@ -220,11 +274,24 @@ export class MediaSession {
   }
   private closePeers() { for (const id of this.peers.keys()) this.closePeer(id); this.pending.clear(); this.update({connected:0}); }
   product(id: string) { this.send({type:'product', product_id:id || null}); }
+  enableSpeech(enabled:boolean) {
+    this.aiEnabled=enabled;this.audio?.stop();this.audio=null;
+    this.update({transcript:'',subtitle:'',speechError:''});
+    this.send({type:'speech.control',speech_control:{enabled,muted:!this.state.local?.getAudioTracks()[0]?.enabled,source_language:'en'}});
+  }
+  subtitles(language:'en'|'zh-CN',enabled:boolean) {
+    this.preference={...this.preference,language,enabled,revision:this.preference.revision+1};
+    this.speechSequence=-1;this.update({subtitle:'',transcript:''});
+    this.send({type:'speech.preference',speech_preference:this.preference});
+  }
   toggle(kind: 'audio' | 'video') {
     this.state.local?.getTracks().filter(track => track.kind === kind).forEach(track => track.enabled = !track.enabled);
     this.update({local:this.state.local});
+    if(kind==='audio' && this.aiEnabled)this.enableSpeech(true);
   }
   stop() {
+    this.aiEnabled=false;this.audio?.stop();this.audio=null;this.liveAt=0;this.speechGeneration=-1;this.speechSequence=-1;
+    clearTimeout(this.subtitleTimer);
     this.desired = '';
     clearTimeout(this.retry); this.retry = undefined;
     clearInterval(this.heartbeat);
@@ -234,7 +301,7 @@ export class MediaSession {
     this.closePeers();
     this.state.local?.getTracks().forEach(track => { track.onended = null; track.stop(); });
     this.state.remote?.getTracks().forEach(track => track.stop());
-    this.update({local:null, remote:null, connected:0, status:'ended', snapshot:null});
+    this.update({local:null, remote:null, connected:0, status:'ended', snapshot:null,speech:null,transcript:'',subtitle:'',speechLatency:null,speechError:''});
   }
   end() { ++this.generation; this.stop(); }
   dispose() { this.disposed = true; this.end(); }

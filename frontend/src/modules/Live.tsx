@@ -36,11 +36,17 @@ export default function Live() {
   const [params] = useSearchParams();
   const [session, setSession] = useState(params.get('session') || '');
   const {controller, state} = useMedia('viewer');
+  const [language,setLanguage]=useState<'en'|'zh-CN'>('en');
+  const [subtitles,setSubtitles]=useState(true);
   const active = ['starting','live','reconnecting'].includes(state.status);
   return <section><span className="eyebrow">GLOBAL VIEWER</span><h2>多语直播 / Live</h2>
     <p>状态 / Session: <strong data-testid="session-status">{state.status}</strong> · 媒体连接 / Media: <strong data-testid="media-connected">{state.connected ? 'connected' : 'waiting'}</strong></p>
     {state.error && <p role="alert">{state.error}</p>}
     <div className="studio-grid"><div><Video stream={state.remote} />
+      <div className="subtitles" data-testid="subtitles" aria-live="polite">{state.subtitle || (state.speech?.status?.state==='disabled' ? 'AI 翻译未启用 / AI translation disabled' : '等待语音 / Waiting for speech')}</div>
+      <div className="media-controls"><label>字幕语言 / Subtitle language<select aria-label="Subtitle language" value={language} onChange={event=>{const value=event.target.value as 'en'|'zh-CN';setLanguage(value);controller.current?.subtitles(value,subtitles);}}><option value="en">English</option><option value="zh-CN">简体中文</option></select></label><label><input type="checkbox" checked={subtitles} onChange={event=>{setSubtitles(event.target.checked);controller.current?.subtitles(language,event.target.checked);}}/>启用字幕 / Subtitles enabled</label></div>
+      <p data-testid="speech-status">语音模型 / Speech: {state.speech?.status?.state || 'disabled'}</p>
+      {state.speech?.status?.message && <p>{state.speech.status.message}</p>}
       <div className="media-controls"><label>直播 ID / Session ID<input aria-label="Session ID" value={session} disabled={active} onChange={event => setSession(event.target.value)} /></label>
       <button disabled={active || !session} onClick={() => controller.current?.start(session)}>加入直播 / Join stream</button>
       <button disabled={!active} onClick={() => controller.current?.end()}>离开直播 / Leave stream</button></div>

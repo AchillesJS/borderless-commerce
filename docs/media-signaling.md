@@ -2,7 +2,7 @@
 
 ## What runs locally
 
-One FastAPI process and the existing SQLite catalog; one Vite frontend. The seller captures native browser camera/audio tracks. One `RTCPeerConnection` per viewer sends those same source tracks over WebRTC's encrypted media transport. Independent viewer contexts receive remote tracks via `ontrack`. FastAPI routes JSON control messages only; raw audio/video frames never pass through the WebSocket or Python.
+One FastAPI process and the existing SQLite catalog; one Vite frontend. The seller captures native browser camera/audio tracks. One `RTCPeerConnection` per viewer sends those same source tracks over WebRTC's encrypted media transport. Independent viewer contexts receive remote tracks via `ontrack`. The Live registry routes JSON control messages only; WebRTC audiovisual frames never pass through that JSON socket or Python. TASK-004 separately copies microphone PCM to its dedicated binary analysis endpoint, described in the speech guide.
 
 The topology is bounded: one seller plus **at most three viewers per session**, at most 16 sessions per backend process. Upload/encoding work grows with viewers; this is not a scalable broadcast system. `iceServers: []` deliberately uses host candidates without external STUN/TURN. The verified target is same-machine Chrome contexts at loopback. LAN connectivity is network-dependent and unverified; NAT/internet operation is not promised. No SFU, cloud service, paid infrastructure, model provider or new dependency is required.
 
@@ -62,7 +62,9 @@ The session stores only product_id. Both seller and viewers fetch the existing c
 
 The seller's picker loads up to 500 products, sufficient for the small local MVP; the full catalog retains its existing pagination. Session IDs/selected product IDs are ephemeral; catalog records retain TASK-002 persistence. Updates to catalog facts for the *same* selected ID are read when the card remounts/rejoins; there is no automatic same-ID catalog-change notification in TASK-003.
 
-## TASK-004 boundary (not implemented)
+## TASK-004 boundary (historical TASK-003 design)
+
+TASK-004 now implements the local adapter and segmented speech/translation path described in [the speech guide](speech-translation.md). The following records the original TASK-003 boundary; it is not a claim that the current speech implementation is absent.
 
 `useMedia('seller')` exposes the route-owned `MediaSession` and `MediaState`. `state.local.getAudioTracks()[0]` is the active original microphone track, and `state.snapshot.session_id` is the active stream ID. A future audio adapter should subscribe to this lifecycle, never call `getUserMedia` a second time, and never stop or mutate the source track owned by Studio.
 

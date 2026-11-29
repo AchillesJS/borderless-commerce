@@ -38,3 +38,9 @@ visas/
 *visa*.jpg
 .coverage
 htmlcov/
+# Local inference weights, downloads and generated speech fixtures.
+.models/
+*.argosmodel
+*.aiff
+*.wav
+artifacts/

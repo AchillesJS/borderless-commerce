@@ -1,5 +1,126 @@
 {
   "$defs": {
+    "AudioMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "capture_end_ms": {
+          "maximum": 86400000,
+          "minimum": 0,
+          "title": "Capture End Ms",
+          "type": "number"
+        },
+        "capture_origin_unix_ms": {
+          "maximum": 4102444800000,
+          "minimum": 0,
+          "title": "Capture Origin Unix Ms",
+          "type": "number"
+        },
+        "capture_start_ms": {
+          "maximum": 86400000,
+          "minimum": 0,
+          "title": "Capture Start Ms",
+          "type": "number"
+        },
+        "encoding": {
+          "const": "pcm_s16le",
+          "title": "Encoding",
+          "type": "string"
+        },
+        "generation": {
+          "minimum": 0,
+          "title": "Generation",
+          "type": "integer"
+        },
+        "sample_rate": {
+          "const": 16000,
+          "title": "Sample Rate",
+          "type": "integer"
+        },
+        "sequence": {
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id",
+        "generation",
+        "sequence",
+        "capture_start_ms",
+        "capture_end_ms",
+        "capture_origin_unix_ms",
+        "sample_rate",
+        "encoding"
+      ],
+      "title": "AudioMetadata",
+      "type": "object"
+    },
+    "AudioReply": {
+      "additionalProperties": false,
+      "properties": {
+        "generation": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Generation"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message"
+        },
+        "sequence": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sequence"
+        },
+        "type": {
+          "enum": [
+            "bound",
+            "ack",
+            "error"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "generation",
+        "sequence",
+        "message"
+      ],
+      "title": "AudioReply",
+      "type": "object"
+    },
     "CulturalKnowledge": {
       "additionalProperties": false,
       "properties": {
@@ -912,6 +1033,52 @@
           ],
           "default": null
         },
+        "speech_capability": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Speech Capability"
+        },
+        "speech_control": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SpeechControl"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "speech_event": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SpeechEvent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "speech_preference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SubtitlePreference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "target_id": {
           "anyOf": [
             {
@@ -938,7 +1105,10 @@
             "leave",
             "end",
             "heartbeat",
-            "error"
+            "error",
+            "speech.control",
+            "speech.preference",
+            "speech"
           ],
           "title": "Type",
           "type": "string"
@@ -962,10 +1132,230 @@
         "candidate",
         "product_id",
         "snapshot",
+        "speech_capability",
+        "speech_control",
+        "speech_preference",
+        "speech_event",
         "code",
         "message"
       ],
       "title": "SignalEvent",
+      "type": "object"
+    },
+    "SpeechBind": {
+      "additionalProperties": false,
+      "properties": {
+        "capability": {
+          "maxLength": 128,
+          "minLength": 32,
+          "title": "Capability",
+          "type": "string"
+        },
+        "generation": {
+          "minimum": 0,
+          "title": "Generation",
+          "type": "integer"
+        },
+        "peer_id": {
+          "format": "uuid",
+          "title": "Peer Id",
+          "type": "string"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id",
+        "peer_id",
+        "capability",
+        "generation"
+      ],
+      "title": "SpeechBind",
+      "type": "object"
+    },
+    "SpeechControl": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "muted": {
+          "title": "Muted",
+          "type": "boolean"
+        },
+        "source_language": {
+          "const": "en",
+          "default": "en",
+          "title": "Source Language",
+          "type": "string"
+        }
+      },
+      "required": [
+        "enabled",
+        "muted",
+        "source_language"
+      ],
+      "title": "SpeechControl",
+      "type": "object"
+    },
+    "SpeechEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "generation": {
+          "title": "Generation",
+          "type": "integer"
+        },
+        "preference_revision": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Preference Revision"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SpeechStatus"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "transcript": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TranscriptSegment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "translation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TranslationSegment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "enum": [
+            "status",
+            "transcript",
+            "subtitle",
+            "clear"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "session_id",
+        "generation",
+        "preference_revision",
+        "status",
+        "transcript",
+        "translation"
+      ],
+      "title": "SpeechEvent",
+      "type": "object"
+    },
+    "SpeechStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "load_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Load Ms"
+        },
+        "message": {
+          "maxLength": 500,
+          "title": "Message",
+          "type": "string"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "queue_depth": {
+          "title": "Queue Depth",
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "disabled",
+            "initializing",
+            "ready",
+            "processing",
+            "degraded",
+            "error"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "targets": {
+          "items": {
+            "enum": [
+              "en",
+              "zh-CN"
+            ],
+            "type": "string"
+          },
+          "title": "Targets",
+          "type": "array"
+        },
+        "warmup_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Warmup Ms"
+        }
+      },
+      "required": [
+        "state",
+        "message",
+        "queue_depth",
+        "targets",
+        "provider",
+        "load_ms",
+        "warmup_ms"
+      ],
+      "title": "SpeechStatus",
       "type": "object"
     },
     "StreamEvent": {
@@ -1013,6 +1403,214 @@
       "title": "StreamEvent",
       "type": "object"
     },
+    "SubtitlePreference": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "include_original": {
+          "default": false,
+          "title": "Include Original",
+          "type": "boolean"
+        },
+        "language": {
+          "default": "en",
+          "enum": [
+            "en",
+            "zh-CN"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "revision": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "language",
+        "enabled",
+        "include_original",
+        "revision"
+      ],
+      "title": "SubtitlePreference",
+      "type": "object"
+    },
+    "TranscriptSegment": {
+      "additionalProperties": false,
+      "properties": {
+        "capture_end_ms": {
+          "title": "Capture End Ms",
+          "type": "number"
+        },
+        "capture_end_unix_ms": {
+          "title": "Capture End Unix Ms",
+          "type": "number"
+        },
+        "capture_start_ms": {
+          "title": "Capture Start Ms",
+          "type": "number"
+        },
+        "final": {
+          "const": true,
+          "default": true,
+          "title": "Final",
+          "type": "boolean"
+        },
+        "generation": {
+          "title": "Generation",
+          "type": "integer"
+        },
+        "recognition_ms": {
+          "title": "Recognition Ms",
+          "type": "number"
+        },
+        "recognized_at": {
+          "format": "date-time",
+          "title": "Recognized At",
+          "type": "string"
+        },
+        "segment_id": {
+          "format": "uuid",
+          "title": "Segment Id",
+          "type": "string"
+        },
+        "sequence": {
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "source_language": {
+          "const": "en",
+          "default": "en",
+          "title": "Source Language",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "segment_id",
+        "session_id",
+        "generation",
+        "sequence",
+        "source_language",
+        "text",
+        "capture_start_ms",
+        "capture_end_ms",
+        "final",
+        "capture_end_unix_ms",
+        "recognized_at",
+        "recognition_ms"
+      ],
+      "title": "TranscriptSegment",
+      "type": "object"
+    },
+    "TranslationSegment": {
+      "additionalProperties": false,
+      "properties": {
+        "capture_end_ms": {
+          "title": "Capture End Ms",
+          "type": "number"
+        },
+        "capture_end_unix_ms": {
+          "title": "Capture End Unix Ms",
+          "type": "number"
+        },
+        "capture_start_ms": {
+          "title": "Capture Start Ms",
+          "type": "number"
+        },
+        "final": {
+          "const": true,
+          "default": true,
+          "title": "Final",
+          "type": "boolean"
+        },
+        "generation": {
+          "title": "Generation",
+          "type": "integer"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "segment_id": {
+          "format": "uuid",
+          "title": "Segment Id",
+          "type": "string"
+        },
+        "sequence": {
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "source_language": {
+          "const": "en",
+          "default": "en",
+          "title": "Source Language",
+          "type": "string"
+        },
+        "target_language": {
+          "enum": [
+            "en",
+            "zh-CN"
+          ],
+          "title": "Target Language",
+          "type": "string"
+        },
+        "translated_at": {
+          "format": "date-time",
+          "title": "Translated At",
+          "type": "string"
+        },
+        "translated_text": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Translated Text",
+          "type": "string"
+        },
+        "translation_ms": {
+          "title": "Translation Ms",
+          "type": "number"
+        }
+      },
+      "required": [
+        "segment_id",
+        "session_id",
+        "generation",
+        "sequence",
+        "source_language",
+        "target_language",
+        "translated_text",
+        "capture_start_ms",
+        "capture_end_ms",
+        "capture_end_unix_ms",
+        "translated_at",
+        "translation_ms",
+        "final",
+        "provider"
+      ],
+      "title": "TranslationSegment",
+      "type": "object"
+    },
     "ViewerPreference": {
       "additionalProperties": false,
       "properties": {
@@ -1049,6 +1647,12 @@
   },
   "additionalProperties": false,
   "properties": {
+    "audio_metadata": {
+      "$ref": "#/$defs/AudioMetadata"
+    },
+    "audio_reply": {
+      "$ref": "#/$defs/AudioReply"
+    },
     "compliance": {
       "$ref": "#/$defs/ProductCompliance"
     },
@@ -1082,8 +1686,29 @@
     "signal_event": {
       "$ref": "#/$defs/SignalEvent"
     },
+    "speech_bind": {
+      "$ref": "#/$defs/SpeechBind"
+    },
+    "speech_control": {
+      "$ref": "#/$defs/SpeechControl"
+    },
+    "speech_event": {
+      "$ref": "#/$defs/SpeechEvent"
+    },
+    "speech_status": {
+      "$ref": "#/$defs/SpeechStatus"
+    },
     "stream_event": {
       "$ref": "#/$defs/StreamEvent"
+    },
+    "subtitle_preference": {
+      "$ref": "#/$defs/SubtitlePreference"
+    },
+    "transcript_segment": {
+      "$ref": "#/$defs/TranscriptSegment"
+    },
+    "translation_segment": {
+      "$ref": "#/$defs/TranslationSegment"
     },
     "viewer_preference": {
       "$ref": "#/$defs/ViewerPreference"
@@ -1102,7 +1727,16 @@
     "product_detail",
     "import_result",
     "signal_event",
-    "session_snapshot"
+    "session_snapshot",
+    "audio_metadata",
+    "speech_bind",
+    "speech_control",
+    "subtitle_preference",
+    "transcript_segment",
+    "translation_segment",
+    "speech_status",
+    "speech_event",
+    "audio_reply"
   ],
   "title": "SharedContracts",
   "type": "object"

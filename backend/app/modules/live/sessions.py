@@ -1,12 +1,13 @@
-"""One-process, bounded WebRTC signaling registry. Media never enters Python."""
+"""Bounded WebRTC signaling registry. Speech PCM uses its separate analysis endpoint."""
 
 import asyncio
+import secrets
 from dataclasses import dataclass, field
 from uuid import UUID, uuid4
 
 from fastapi import WebSocket, WebSocketDisconnect
 
-from app.schemas import SessionSnapshot, SignalEvent
+from app.schemas import SessionSnapshot, SignalEvent, SubtitlePreference
 
 MAX_MESSAGE_BYTES = 131072  # 128 KiB JSON envelope; SDP <=96 KiB, ICE <=4 KiB
 MAX_SESSIONS = 16
@@ -19,6 +20,8 @@ class Peer:
     socket: WebSocket
     session_id: UUID
     role: str
+    speech_capability: str = field(default_factory=lambda: secrets.token_urlsafe(32), repr=False)
+    subtitle: SubtitlePreference = field(default_factory=SubtitlePreference)
 
 
 @dataclass
@@ -53,6 +56,8 @@ async def send(peer, event):
 
 class Sessions:
     def __init__(self):
+        self.speech = None
+        self.database = None
         self.sessions: dict[UUID, Session] = {}
         self.peers: dict[UUID, Peer] = {}
         self.lock = asyncio.Lock()
@@ -84,9 +89,17 @@ class Sessions:
                 session.viewers[peer.id] = peer
             self.peers[peer.id] = peer
             await send(
-                peer, SignalEvent(type="registered", peer_id=peer.id, snapshot=session.snapshot())
+                peer,
+                SignalEvent(
+                    type="registered",
+                    peer_id=peer.id,
+                    snapshot=session.snapshot(),
+                    speech_capability=peer.speech_capability if peer.role == "seller" else None,
+                ),
             )
             await self.broadcast(session)
+            if self.speech:
+                await self.speech.status(session)
             return peer
 
     async def handle(self, peer, event, catalog):
@@ -101,7 +114,15 @@ class Sessions:
                 or event.role is not None
             ):
                 raise SignalError("identity", "Sender/session identity is bound to the socket")
-            if event.type in ("offer", "answer", "ice"):
+            if event.type == "speech.control":
+                if peer.role != "seller":
+                    raise SignalError("speech_role", "Only the seller controls speech ingestion")
+                await self.speech.control(session, event.speech_control)
+            elif event.type == "speech.preference":
+                if peer.role != "viewer":
+                    raise SignalError("speech_role", "Viewer preference requires viewer role")
+                await self.speech.preference(peer, event.speech_preference)
+            elif event.type in ("offer", "answer", "ice"):
                 target = self.peers.get(event.target_id)
                 if not target or target.session_id != session.id or target.role == peer.role:
                     raise SignalError(
@@ -139,6 +160,8 @@ class Sessions:
                 raise SignalError("event", "Event not allowed from a registered client")
 
     async def finish(self, session):
+        if self.speech:
+            await self.speech.end(session)
         # Remove authoritative registrations before notification awaits/cancellation.
         self.sessions.pop(session.id, None)
         peers = [session.seller, *session.viewers.values()]

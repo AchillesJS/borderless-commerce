@@ -5,6 +5,14 @@ description = "Local-first Borderless Commerce foundation"
 requires-python = ">=3.12,<3.13"
 dependencies = ["fastapi>=0.115,<1", "uvicorn[standard]>=0.34,<1", "pydantic-settings>=2.8,<3"]
 
+[project.optional-dependencies]
+speech = [
+    "ctranslate2>=4.9,<5",
+    "faster-whisper>=1.1,<2",
+    "numpy>=2,<3",
+    "sentencepiece>=0.2,<1",
+]
+
 [dependency-groups]
 dev = ["pytest>=8,<10", "httpx>=0.28,<1", "ruff>=0.11,<1"]
 

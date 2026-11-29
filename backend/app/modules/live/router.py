@@ -111,6 +111,7 @@ async def signaling(socket: WebSocket):
         import anyio
 
         with anyio.CancelScope(shield=True):
+            peer = peer or next((p for p in registry.peers.values() if p.socket is socket), None)
             if peer:
                 await registry.disconnect(peer)
             try:

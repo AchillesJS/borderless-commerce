@@ -1,13 +1,13 @@
 # Borderless Commerce · 无界商贸
 
-TASK-003 adds genuine seller-to-viewer WebRTC audio/video to the accepted product/evidence and foundation layers. This standalone modular monolith has no private-project dependencies. Intelligence, Studio, Live and Copilot remain accessible; AI features remain deferred. The database is empty by default, with no market data or automatic fixture loading.
+TASK-004 adds explicitly enabled local English speech recognition and English/Simplified Chinese subtitles to the accepted WebRTC, product/evidence and foundation layers. This standalone modular monolith has no private-project dependencies. Intelligence, Studio, Live and Copilot remain accessible. Only the speech/translation AI path is implemented; other AI modules remain deferred. The database is empty by default, with no market data or automatic fixture loading.
 
 ## Requirements
 
-- macOS Apple Silicon supported; verified versions and results are in [the TASK-003 implementation report](docs/task003-implementation-report.md).
+- macOS Apple Silicon supported; verified versions and results are in [the TASK-004 implementation report](docs/task004-implementation-report.md).
 - Python **3.12** and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 - Node.js **22.12+** (Node 24 recommended) and **pnpm 11.25.0**. Install Node and pnpm using their official installers, or use Corepack where available: `corepack enable && corepack prepare pnpm@11.25.0 --activate`.
-- Internet for initial dependency/browser downloads. Normal app operation needs no external service, API key, or AI model.
+- Internet for initial dependency/browser/model downloads. Base catalog/media needs no model; AI subtitles use explicitly installed local weights, with no paid service or API key.
 
 ## Install
 
@@ -96,7 +96,37 @@ PLAYWRIGHT_CHANNEL=chrome MEDIA_SOAK_SECONDS=600 pnpm test --grep 'real media'
 PLAYWRIGHT_CHANNEL=chrome REAL_HARDWARE=1 pnpm test --grep 'host hardware'
 ```
 
-The media test uses independent browser contexts, native WebRTC, decoded/rendered frame counters and inbound audio RTP/energy statistics. Test-only failure injections do not substitute for positive media transport assertions. Metrics/screenshots are written under ignored `frontend/test-results/`. Recording/export and speech/translation are not implemented.
+The media test uses independent browser contexts, native WebRTC, decoded/rendered frame counters and inbound audio RTP/energy statistics. Test-only failure injections do not substitute for positive media transport assertions. Metrics/screenshots are written under ignored `frontend/test-results/`. Recording/export remain unimplemented. The separate explicitly enabled speech path is documented below.
+
+## Local AI speech and subtitles (TASK-004)
+
+English source recognition uses real local Whisper tiny.en; Simplified Chinese translation uses real local Marian OPUS. English subtitles preserve recognized speech. This is finalized **segmented** inference, with configurable silence detection, not token streaming. Models do not start until the seller explicitly enables AI Translation.
+
+Install the optional dependencies and weights once, from the repository root:
+
+```sh
+uv sync --project backend --extra speech --frozen
+uv run --project backend --extra speech python scripts/setup_speech_models.py
+uv run --project backend --extra speech uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --ws-max-size 131072
+```
+
+The existing frontend command remains `cd frontend && pnpm dev`. Setup downloads only the selected models (roughly 365 MB), pins Whisper revision and verifies the original Marian archive hash, converts locally and retains its license. Runtime is offline after setup; `.models/`, weights, recordings and caches are ignored. See [speech setup/architecture/licenses](docs/speech-translation.md) for the original archive's **CC BY 4.0** attribution and its discrepancy with the Hugging Face card, model placement, exact bounds and limitations.
+
+Start a normal Studio session and join independent viewers. Viewers select English or 简体中文 and can disable subtitles. In Studio click **Enable AI translation**, wait for ready, briefly pause, then speak English. The adapter consumes the existing microphone track without another getUserMedia call. Subtitles appear below each viewer's remote video. Language/product changes do not restart media. Mute discards partial/pending speech and clears subtitles; End/unmount closes the adapter and invalidates late output. Provider errors preserve the original audiovisual stream.
+
+Unknown/unavailable models produce an error, never example transcripts. Source recognition/translation can make mistakes and does not verify product claims. Russian, Chinese source recognition, partial transcripts and cultural adaptation are not implemented. Physical microphone acceptance remains pending; generated speech tests do not establish organizer equipment compatibility or Chinese presentation compliance.
+
+Genuine offline inference tests (test-only generated English speech, not the media sine wave):
+
+```sh
+uv run --project backend --extra speech python scripts/generate_test_speech.py
+HF_HUB_OFFLINE=1 SPEECH_INFERENCE=1 uv run --project backend --extra speech pytest backend/tests -q
+cd frontend
+SPEECH_REAL=1 HF_HUB_OFFLINE=1 PLAYWRIGHT_CHANNEL=chrome pnpm test
+SPEECH_REAL=1 SPEECH_FAILURE=1 HF_HUB_OFFLINE=1 PLAYWRIGHT_CHANNEL=chrome pnpm test --grep 'unavailable real provider'
+```
+
+The generator uses installed macOS Samantha/ffmpeg only to create an explicitly synthetic test fixture outside Git. Other environments can supply a licensed fixture via `SPEECH_FIXTURE`. Default tests use deterministic fake providers only for protocol tests and skip genuine inference unless opted in. [TASK-004 report](docs/task004-implementation-report.md) separates these results and records measured latency/quality/resource limits.
 
 ## Product data and imports
 
@@ -135,9 +165,9 @@ Contracts cover products, evidence, cultural knowledge, compliance, reviews, cat
 - `frontend/src/modules/`: four independent route screens with a shared application shell.
 - `contracts/`: generated language-neutral schema and frontend types.
 - `backend/tests/`, `frontend/tests/`: backend integration and browser acceptance coverage.
-- [Architecture](docs/architecture.md), [contest and technical risks](docs/risks.md), [TASK-003 verification report](docs/task003-implementation-report.md), [TASK-002 report](docs/task002-implementation-report.md), [media/signaling guide](docs/media-signaling.md), [data/API guide](docs/product-data.md), [historical TASK-001 report](docs/implementation-report.md).
+- [Architecture](docs/architecture.md), [contest and technical risks](docs/risks.md), [TASK-004 verification report](docs/task004-implementation-report.md), [speech guide](docs/speech-translation.md), [TASK-003 report](docs/task003-implementation-report.md), [TASK-002 report](docs/task002-implementation-report.md), [media/signaling guide](docs/media-signaling.md), [data/API guide](docs/product-data.md), [historical TASK-001 report](docs/implementation-report.md).
 
-No AI, subtitles, translation, currency conversion, fabricated research, authentication, media server, or external publishing is included. The UI is Chinese-first with English labels to support preparation; a Chinese presentation and organizer approval still require separate work.
+No TTS, AI dubbing, currency conversion, fabricated research, authentication, media server, market inference, Copilot or external publishing is included. The UI is Chinese-first with English labels to support preparation; a Chinese presentation and organizer approval still require separate work.
 
 ## Troubleshooting
 
@@ -145,6 +175,7 @@ No AI, subtitles, translation, currency conversion, fabricated research, authent
 - Restricted cache writes: set `UV_CACHE_DIR` and pnpm's `--store-dir` to a writable directory. For browser caches, use the same `PLAYWRIGHT_BROWSERS_PATH` for install and tests.
 - On macOS, a `different Team IDs` native-library error can occur with an app-embedded Node executable. Put a standard Node installation first on PATH; the verified build used standard Node 24.22.3. Do not disable macOS security protections.
 - Address already in use: stop the process occupying 8000/5173; strict ports avoid silently serving the wrong app.
+- Speech unavailable: install the `speech` extra, run explicit model setup, then restart with `--extra speech`. Inspect Studio status; WebRTC and catalog continue even if models are unavailable.
 - Health fails: check backend logs and SQLite directory permissions. A database health failure returns HTTP 503.
 - WebSocket rejected: use the documented frontend origin. When changing frontend port/origin, update the JSON array `BC_ALLOWED_ORIGINS` in `backend/.env`; HTTP CORS and WebSocket origin checks share that setting.
 - Reset local data only when no server is running: remove the relevant `backend/data/*.sqlite3` file and matching `-wal`/`-shm` sidecars. This deletes that local database. Tests require no manual reset.

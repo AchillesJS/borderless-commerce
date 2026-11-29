@@ -12,6 +12,7 @@ export default function Studio() {
   const [products, setProducts] = useState<ProductSummary[]>([]);
   const [catalogError, setCatalogError] = useState('');
   const [product, setProduct] = useState('');
+  const [ai,setAI] = useState(false);
   useEffect(() => {
     const abort = new AbortController();
     fetch('/api/products?limit=500', {signal:abort.signal}).then(async response => {
@@ -31,12 +32,23 @@ export default function Studio() {
   useEffect(() => {
     if (state.status === 'live') controller.current?.product(product);
   }, [state.status, product]);
+  useEffect(()=>{if(state.status==='ended' || state.status==='error')setAI(false);},[state.status]);
+  useEffect(()=>{if(state.speechError)setAI(false);},[state.speechError]);
   const active = ['starting','live','reconnecting'].includes(state.status);
   const local = state.local;
   const join = state.snapshot ? `${location.origin}/live?session=${state.snapshot.session_id}` : '';
   return <section><span className="eyebrow">BORDERLESS STUDIO</span><h2>直播演播室 / Studio</h2>
     <p>状态 / Session: <strong data-testid="session-status">{state.status}</strong> · 已连接观众 / Connected viewers: <strong data-testid="viewer-count">{state.connected}</strong> / 3 · 已加入 / Joined: {state.snapshot?.viewer_ids.length || 0}</p>
     {state.error && <p role="alert">{state.error}</p>}
+    <div className="speech-controls"><label>源语言 / Source language<select disabled><option>英语 / English</option></select></label>
+      <button disabled={state.status!=='live'} onClick={()=>{const enabled=!ai;setAI(enabled);controller.current?.enableSpeech(enabled);}}>{ai?'停用 AI 翻译 / Disable AI translation':'启用 AI 翻译 / Enable AI translation'}</button>
+      {state.speechError && <p role="alert">{state.speechError}</p>}
+      <p data-testid="speech-status">语音模型 / Speech: {state.speech?.status?.state || 'disabled'}</p>
+      {state.speech?.status?.message && <p role="status">{state.speech.status.message}</p>}
+      <p>目标语言 / Targets: {state.speech?.status?.targets.join(', ') || '—'} · 队列 / Queue: {state.speech?.status?.queue_depth || 0}</p>
+      <p data-testid="transcript">原文 / Transcript: {state.transcript || '暂无 / None'}</p>
+      {state.speechLatency!=null && <p>捕获结束至原文显示 / Capture end → transcript: {Math.round(state.speechLatency)} ms</p>}
+    </div>
     <div className="studio-grid"><div><Video stream={local} local />
       <div className="media-controls"><label>摄像头 / Camera<select value={camera} disabled={active || !!local} onChange={event => setCamera(event.target.value)}><option value="">系统默认 / Default</option>{devices.filter(d => d.kind === 'videoinput').map((d,i) => <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Camera ${i+1}`}</option>)}</select></label>
       <label>麦克风 / Microphone<select value={microphone} disabled={active || !!local} onChange={event => setMicrophone(event.target.value)}><option value="">系统默认 / Default</option>{devices.filter(d => d.kind === 'audioinput').map((d,i) => <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Microphone ${i+1}`}</option>)}</select></label>

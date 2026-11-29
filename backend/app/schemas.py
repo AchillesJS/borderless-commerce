@@ -177,6 +177,123 @@ class IceCandidate(Contract):
     usernameFragment: str | None = Field(default=None, max_length=256)
 
 
+class AudioMetadata(Contract):
+    session_id: UUID
+    generation: int = Field(ge=0, strict=True)
+    sequence: int = Field(ge=0, strict=True)
+    capture_start_ms: float = Field(ge=0, le=86400000, allow_inf_nan=False)
+    capture_end_ms: float = Field(ge=0, le=86400000, allow_inf_nan=False)
+    capture_origin_unix_ms: float = Field(ge=0, le=4102444800000, allow_inf_nan=False)
+    sample_rate: Literal[16000]
+    encoding: Literal["pcm_s16le"]
+
+    @model_validator(mode="after")
+    def duration(self):
+        if not 20 <= self.capture_end_ms - self.capture_start_ms <= 500:
+            raise ValueError("Audio packet must contain 20–500 ms")
+        return self
+
+
+class SpeechBind(Contract):
+    session_id: UUID
+    peer_id: UUID
+    capability: str = Field(min_length=32, max_length=128)
+    generation: int = Field(ge=0, strict=True)
+
+
+class AudioReply(Contract):
+    type: Literal["bound", "ack", "error"]
+    generation: int | None = Field(default=None, ge=0)
+    sequence: int | None = Field(default=None, ge=0)
+    message: str | None = Field(default=None, max_length=300)
+
+    @model_validator(mode="after")
+    def required_reply_field(self):
+        key = {"bound": "generation", "ack": "sequence", "error": "message"}[self.type]
+        if getattr(self, key) is None:
+            raise ValueError("Missing audio reply field")
+        return self
+
+
+class SpeechControl(Contract):
+    enabled: bool = Field(strict=True)
+    muted: bool = Field(strict=True)
+    source_language: Literal["en"] = "en"
+
+
+class SubtitlePreference(Contract):
+    language: Literal["en", "zh-CN"] = "en"
+    enabled: bool = True
+    include_original: bool = False
+    revision: int = Field(default=0, ge=0, strict=True)
+
+
+class TranscriptSegment(Contract):
+    segment_id: UUID
+    session_id: UUID
+    generation: int
+    sequence: int
+    source_language: Literal["en"] = "en"
+    text: str = Field(min_length=1, max_length=4000)
+    capture_start_ms: float
+    capture_end_ms: float
+    final: Literal[True] = True
+    capture_end_unix_ms: float
+    recognized_at: datetime
+    recognition_ms: float
+
+
+class TranslationSegment(Contract):
+    segment_id: UUID
+    session_id: UUID
+    generation: int
+    sequence: int
+    source_language: Literal["en"] = "en"
+    target_language: Literal["en", "zh-CN"]
+    translated_text: str = Field(min_length=1, max_length=4000)
+    capture_start_ms: float
+    capture_end_ms: float
+    capture_end_unix_ms: float
+    translated_at: datetime
+    translation_ms: float
+    final: Literal[True] = True
+    provider: str
+
+
+class SpeechStatus(Contract):
+    state: Literal["disabled", "initializing", "ready", "processing", "degraded", "error"]
+    message: str = Field(max_length=500)
+    queue_depth: int
+    targets: list[Literal["en", "zh-CN"]]
+    provider: str
+    load_ms: float | None = None
+    warmup_ms: float | None = None
+
+
+class SpeechEvent(Contract):
+    type: Literal["status", "transcript", "subtitle", "clear"]
+    session_id: UUID
+    generation: int
+    preference_revision: int | None = None
+    status: SpeechStatus | None = None
+    transcript: TranscriptSegment | None = None
+    translation: TranslationSegment | None = None
+
+    @model_validator(mode="after")
+    def event_payload(self):
+        key = {"status": "status", "transcript": "transcript", "subtitle": "translation"}.get(
+            self.type
+        )
+        if key and getattr(self, key) is None:
+            raise ValueError("Missing speech event payload")
+        for segment in (self.transcript, self.translation):
+            if segment and (
+                segment.session_id != self.session_id or segment.generation != self.generation
+            ):
+                raise ValueError("Speech event session/generation mismatch")
+        return self
+
+
 class SignalEvent(Contract):
     """Session-scoped control protocol. Sender identity is always bound to the socket."""
 
@@ -194,6 +311,9 @@ class SignalEvent(Contract):
         "end",
         "heartbeat",
         "error",
+        "speech.control",
+        "speech.preference",
+        "speech",
     ]
     peer_id: UUID | None = None
     session_id: UUID | None = None
@@ -204,6 +324,10 @@ class SignalEvent(Contract):
     candidate: IceCandidate | None = None
     product_id: UUID | None = None
     snapshot: SessionSnapshot | None = None
+    speech_capability: str | None = Field(default=None, max_length=128)
+    speech_control: SpeechControl | None = None
+    speech_preference: SubtitlePreference | None = None
+    speech_event: SpeechEvent | None = None
     code: str | None = Field(default=None, max_length=80)
     message: str | None = Field(default=None, max_length=500)
 
@@ -217,6 +341,9 @@ class SignalEvent(Contract):
             "answer": ("target_id", "sdp"),
             "ice": ("target_id", "candidate"),
             "error": ("code", "message"),
+            "speech.control": ("speech_control",),
+            "speech.preference": ("speech_preference",),
+            "speech": ("speech_event",),
         }
         if any(getattr(self, field) is None for field in required.get(self.type, ())):
             raise ValueError("Missing fields for signaling event type")
@@ -243,3 +370,12 @@ class SharedContracts(Contract):
     import_result: ImportResult
     signal_event: SignalEvent
     session_snapshot: SessionSnapshot
+    audio_metadata: AudioMetadata
+    speech_bind: SpeechBind
+    speech_control: SpeechControl
+    subtitle_preference: SubtitlePreference
+    transcript_segment: TranscriptSegment
+    translation_segment: TranslationSegment
+    speech_status: SpeechStatus
+    speech_event: SpeechEvent
+    audio_reply: AudioReply
