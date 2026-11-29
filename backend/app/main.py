@@ -7,6 +7,7 @@ from app.catalog.repository import CatalogError
 from app.catalog.router import catalog_error, router as catalog_router
 from app.config import Settings
 from app.database import Database
+from app.modules.live.sessions import Sessions
 from app.modules.live.router import router as live_router
 from app.schemas import Health
 
@@ -23,6 +24,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application = FastAPI(title="Borderless Commerce", version="0.1.0", lifespan=lifespan)
     application.state.settings = settings
     application.state.database = database
+    application.state.sessions = Sessions()
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.allowed_origins,

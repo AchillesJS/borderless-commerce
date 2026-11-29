@@ -55,11 +55,43 @@ export type Rating = number | null;
 export type Source = string;
 export type Synthetic2 = boolean;
 export type Text = string;
-export type Id3 = string;
-export type Message = string;
-export type OccurredAt = string;
-export type Type = "connection.ready" | "ping" | "pong" | "error";
+export type ProductId4 = string | null;
+export type SellerId = string;
+export type SessionId = string;
+export type State = "starting" | "live" | "stopping" | "ended" | "error";
+export type ViewerIds = string[];
+export type Candidate = string;
+export type Sdpmlineindex = number | null;
+export type Sdpmid = string | null;
+export type Usernamefragment = string | null;
+export type Code = string | null;
+export type Message = string | null;
+export type PeerId = string | null;
+export type ProductId5 = string | null;
+export type Role = ("seller" | "viewer") | null;
+export type Sdp = string | null;
+export type SenderId = string | null;
+export type SessionId1 = string | null;
+export type TargetId = string | null;
+export type Type =
+  | "register"
+  | "registered"
+  | "snapshot"
+  | "offer"
+  | "answer"
+  | "ice"
+  | "product"
+  | "live"
+  | "leave"
+  | "end"
+  | "heartbeat"
+  | "error";
 export type Version = 1;
+export type Id3 = string;
+export type Message1 = string;
+export type OccurredAt = string;
+export type Type1 = "connection.ready" | "ping" | "pong" | "error";
+export type Version1 = 1;
 export type Currency1 = string;
 export type Language1 = string;
 export type SubtitlesEnabled = boolean;
@@ -75,6 +107,8 @@ export interface SharedContracts {
   product_detail: ProductDetail;
   product_summary: ProductSummary;
   review: Review;
+  session_snapshot: SessionSnapshot;
+  signal_event: SignalEvent;
   stream_event: StreamEvent;
   viewer_preference: ViewerPreference;
 }
@@ -176,12 +210,43 @@ export interface Review {
   synthetic: Synthetic2;
   text: Text;
 }
-export interface StreamEvent {
-  id: Id3;
+export interface SessionSnapshot {
+  product_id: ProductId4;
+  seller_id: SellerId;
+  session_id: SessionId;
+  state: State;
+  viewer_ids: ViewerIds;
+}
+/**
+ * Session-scoped control protocol. Sender identity is always bound to the socket.
+ */
+export interface SignalEvent {
+  candidate: IceCandidate | null;
+  code: Code;
   message: Message;
-  occurred_at: OccurredAt;
+  peer_id: PeerId;
+  product_id: ProductId5;
+  role: Role;
+  sdp: Sdp;
+  sender_id: SenderId;
+  session_id: SessionId1;
+  snapshot: SessionSnapshot | null;
+  target_id: TargetId;
   type: Type;
   version: Version;
+}
+export interface IceCandidate {
+  candidate: Candidate;
+  sdpMLineIndex: Sdpmlineindex;
+  sdpMid: Sdpmid;
+  usernameFragment: Usernamefragment;
+}
+export interface StreamEvent {
+  id: Id3;
+  message: Message1;
+  occurred_at: OccurredAt;
+  type: Type1;
+  version: Version1;
 }
 export interface ViewerPreference {
   currency: Currency1;

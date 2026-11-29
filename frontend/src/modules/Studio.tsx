@@ -1,3 +1,52 @@
+import { useEffect, useState } from 'react';
+import type { ProductSummary } from '../../../contracts/types';
+import { useMedia } from '../media/useMedia';
+import Video from '../media/Video';
+import ActiveProduct from '../media/ActiveProduct';
+
 export default function Studio() {
-  return <section><span className="eyebrow">STUDIO</span><h2>虚拟演播室 / Studio</h2><p>虚拟直播与文化故事功能将在后续阶段实现。</p><p>Virtual live commerce and cultural storytelling are planned.</p><p className="muted">基础框架已就绪，暂无业务数据或 AI 输出。 / Foundation ready. No business data or AI output.</p></section>;
+  const { controller, state } = useMedia('seller');
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [camera, setCamera] = useState('');
+  const [microphone, setMicrophone] = useState('');
+  const [products, setProducts] = useState<ProductSummary[]>([]);
+  const [catalogError, setCatalogError] = useState('');
+  const [product, setProduct] = useState('');
+  useEffect(() => {
+    const abort = new AbortController();
+    fetch('/api/products?limit=500', {signal:abort.signal}).then(async response => {
+      if (!response.ok) throw new Error('商品目录加载失败 / Catalog unavailable');
+      setProducts(await response.json());
+    }).catch(error => { if (!abort.signal.aborted) setCatalogError(String(error)); });
+    return () => abort.abort();
+  }, []);
+  useEffect(() => {
+    let active = true;
+    const enumerate = async () => {
+      try { const items = await navigator.mediaDevices?.enumerateDevices(); if (active) setDevices(items || []); } catch { /* prepare gives a visible actionable error */ }
+    };
+    enumerate(); navigator.mediaDevices?.addEventListener('devicechange', enumerate);
+    return () => { active = false; navigator.mediaDevices?.removeEventListener('devicechange', enumerate); };
+  }, [state.local]);
+  useEffect(() => {
+    if (state.status === 'live') controller.current?.product(product);
+  }, [state.status, product]);
+  const active = ['starting','live','reconnecting'].includes(state.status);
+  const local = state.local;
+  const join = state.snapshot ? `${location.origin}/live?session=${state.snapshot.session_id}` : '';
+  return <section><span className="eyebrow">BORDERLESS STUDIO</span><h2>直播演播室 / Studio</h2>
+    <p>状态 / Session: <strong data-testid="session-status">{state.status}</strong> · 已连接观众 / Connected viewers: <strong data-testid="viewer-count">{state.connected}</strong> / 3 · 已加入 / Joined: {state.snapshot?.viewer_ids.length || 0}</p>
+    {state.error && <p role="alert">{state.error}</p>}
+    <div className="studio-grid"><div><Video stream={local} local />
+      <div className="media-controls"><label>摄像头 / Camera<select value={camera} disabled={active || !!local} onChange={event => setCamera(event.target.value)}><option value="">系统默认 / Default</option>{devices.filter(d => d.kind === 'videoinput').map((d,i) => <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Camera ${i+1}`}</option>)}</select></label>
+      <label>麦克风 / Microphone<select value={microphone} disabled={active || !!local} onChange={event => setMicrophone(event.target.value)}><option value="">系统默认 / Default</option>{devices.filter(d => d.kind === 'audioinput').map((d,i) => <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Microphone ${i+1}`}</option>)}</select></label>
+      <button disabled={active || !!local} onClick={() => controller.current?.prepare(camera,microphone)}>启用摄像头与麦克风 / Enable camera & mic</button>
+      <button disabled={!local} onClick={() => controller.current?.toggle('audio')}>{local?.getAudioTracks()[0]?.enabled ? '静音 / Mute mic' : '取消静音 / Unmute mic'}</button>
+      <button disabled={!local} onClick={() => controller.current?.toggle('video')}>{local?.getVideoTracks()[0]?.enabled ? '关闭摄像头 / Disable camera' : '开启摄像头 / Enable camera'}</button>
+      <button disabled={!local || active} onClick={() => controller.current?.start()}>开始直播 / Start stream</button>
+      <button disabled={!local && !active} onClick={() => controller.current?.end()}>结束并释放设备 / End & release devices</button></div>
+      {join && <p className="join-link">观众链接 / Viewer link: <a data-testid="join-link" href={join} target="_blank" rel="noreferrer">{join}</a></p>}
+      <p className="muted">仅本机或已验证的安全环境。选择其他设备前请结束并释放设备。 / End and release devices before selecting another input.</p>
+    </div><div><label>选择商品 / Select product<select aria-label="Select product" value={product} onChange={event => setProduct(event.target.value)}><option value="">未选择商品 / No product</option>{products.map(({product:p}) => <option key={p.id} value={p.id}>{p.localized_names['zh-CN'] || p.name}{p.synthetic ? ' [合成 / Synthetic]' : ''}</option>)}</select></label>{catalogError && <p role="alert">{catalogError}</p>}{products.length === 0 && <p>目录暂无商品 / Catalog is empty</p>}<ActiveProduct id={product || null} /></div></div>
+  </section>;
 }

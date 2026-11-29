@@ -1,7 +1,11 @@
+import { useSearchParams } from 'react-router';
+import { useMedia } from '../media/useMedia';
+import Video from '../media/Video';
+import ActiveProduct from '../media/ActiveProduct';
 import { useEffect, useRef, useState } from 'react';
 import type { StreamEvent } from '../../../contracts/types';
 
-export default function Live() {
+function Connectivity() {
   const socket = useRef<WebSocket | null>(null);
   const [status, setStatus] = useState('Connecting');
   const [pong, setPong] = useState(false);
@@ -25,5 +29,22 @@ export default function Live() {
     const event: StreamEvent = {version: 1, type: 'ping', id: crypto.randomUUID(), occurred_at: new Date().toISOString(), message: 'Foundation connectivity check'};
     socket.current.send(JSON.stringify(event));
   }
-  return <section><span className="eyebrow">LIVE</span><h2>多语直播 / Live</h2><p>未来支持多语字幕、币种本地化与聊天。当前仅验证实时连接。</p><p>Multilingual subtitles, currency localization and chat are planned.</p><div className="connection"><p>WebSocket: <strong data-testid="ws-status">{status}</strong></p><button onClick={ping} disabled={status !== 'Connected'}>测试连接 / Send ping</button>{pong && <p role="status">Pong received · 连接验证成功</p>}</div><p className="muted">视频传输尚未实现 / Video transport is not implemented.</p></section>;
+  return <div className="connection"><h3>连接诊断 / Connectivity</h3><p>WebSocket: <strong data-testid="ws-status">{status}</strong></p><button onClick={ping} disabled={status !== 'Connected'}>测试连接 / Send ping</button>{pong && <p role="status">Pong received · 连接验证成功</p>}</div>;
+}
+
+export default function Live() {
+  const [params] = useSearchParams();
+  const [session, setSession] = useState(params.get('session') || '');
+  const {controller, state} = useMedia('viewer');
+  const active = ['starting','live','reconnecting'].includes(state.status);
+  return <section><span className="eyebrow">GLOBAL VIEWER</span><h2>多语直播 / Live</h2>
+    <p>状态 / Session: <strong data-testid="session-status">{state.status}</strong> · 媒体连接 / Media: <strong data-testid="media-connected">{state.connected ? 'connected' : 'waiting'}</strong></p>
+    {state.error && <p role="alert">{state.error}</p>}
+    <div className="studio-grid"><div><Video stream={state.remote} />
+      <div className="media-controls"><label>直播 ID / Session ID<input aria-label="Session ID" value={session} disabled={active} onChange={event => setSession(event.target.value)} /></label>
+      <button disabled={active || !session} onClick={() => controller.current?.start(session)}>加入直播 / Join stream</button>
+      <button disabled={!active} onClick={() => controller.current?.end()}>离开直播 / Leave stream</button></div>
+      <p className="muted">观众仅接收远程媒体，不访问摄像头或麦克风。 / Receive-only; no camera or microphone access.</p>
+    </div><ActiveProduct id={state.snapshot?.product_id || null} /></div><Connectivity />
+  </section>;
 }

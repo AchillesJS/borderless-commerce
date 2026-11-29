@@ -110,6 +110,63 @@
       "title": "Health",
       "type": "object"
     },
+    "IceCandidate": {
+      "additionalProperties": false,
+      "properties": {
+        "candidate": {
+          "maxLength": 4096,
+          "title": "Candidate",
+          "type": "string"
+        },
+        "sdpMLineIndex": {
+          "anyOf": [
+            {
+              "maximum": 32,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sdpmlineindex"
+        },
+        "sdpMid": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sdpmid"
+        },
+        "usernameFragment": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Usernamefragment"
+        }
+      },
+      "required": [
+        "candidate",
+        "sdpMid",
+        "sdpMLineIndex",
+        "usernameFragment"
+      ],
+      "title": "IceCandidate",
+      "type": "object"
+    },
     "ImportResult": {
       "additionalProperties": false,
       "properties": {
@@ -667,6 +724,250 @@
       "title": "Review",
       "type": "object"
     },
+    "SessionSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "product_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Product Id"
+        },
+        "seller_id": {
+          "format": "uuid",
+          "title": "Seller Id",
+          "type": "string"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "starting",
+            "live",
+            "stopping",
+            "ended",
+            "error"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "viewer_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Viewer Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "session_id",
+        "state",
+        "seller_id",
+        "viewer_ids",
+        "product_id"
+      ],
+      "title": "SessionSnapshot",
+      "type": "object"
+    },
+    "SignalEvent": {
+      "additionalProperties": false,
+      "description": "Session-scoped control protocol. Sender identity is always bound to the socket.",
+      "properties": {
+        "candidate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IceCandidate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "code": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Code"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message"
+        },
+        "peer_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Peer Id"
+        },
+        "product_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Product Id"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "seller",
+                "viewer"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        },
+        "sdp": {
+          "anyOf": [
+            {
+              "maxLength": 98304,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sdp"
+        },
+        "sender_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sender Id"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Id"
+        },
+        "snapshot": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SessionSnapshot"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "target_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Id"
+        },
+        "type": {
+          "enum": [
+            "register",
+            "registered",
+            "snapshot",
+            "offer",
+            "answer",
+            "ice",
+            "product",
+            "live",
+            "leave",
+            "end",
+            "heartbeat",
+            "error"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "default": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "version",
+        "type",
+        "peer_id",
+        "session_id",
+        "role",
+        "target_id",
+        "sender_id",
+        "sdp",
+        "candidate",
+        "product_id",
+        "snapshot",
+        "code",
+        "message"
+      ],
+      "title": "SignalEvent",
+      "type": "object"
+    },
     "StreamEvent": {
       "additionalProperties": false,
       "properties": {
@@ -775,6 +1076,12 @@
     "review": {
       "$ref": "#/$defs/Review"
     },
+    "session_snapshot": {
+      "$ref": "#/$defs/SessionSnapshot"
+    },
+    "signal_event": {
+      "$ref": "#/$defs/SignalEvent"
+    },
     "stream_event": {
       "$ref": "#/$defs/StreamEvent"
     },
@@ -793,7 +1100,9 @@
     "compliance",
     "product_summary",
     "product_detail",
-    "import_result"
+    "import_result",
+    "signal_event",
+    "session_snapshot"
   ],
   "title": "SharedContracts",
   "type": "object"

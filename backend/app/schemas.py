@@ -162,6 +162,73 @@ class Health(Contract):
     database: Literal["ok"]
 
 
+class SessionSnapshot(Contract):
+    session_id: UUID
+    state: Literal["starting", "live", "stopping", "ended", "error"]
+    seller_id: UUID
+    viewer_ids: list[UUID]
+    product_id: UUID | None
+
+
+class IceCandidate(Contract):
+    candidate: str = Field(max_length=4096)
+    sdpMid: str | None = None
+    sdpMLineIndex: int | None = Field(default=None, ge=0, le=32)
+    usernameFragment: str | None = Field(default=None, max_length=256)
+
+
+class SignalEvent(Contract):
+    """Session-scoped control protocol. Sender identity is always bound to the socket."""
+
+    version: Literal[1] = 1
+    type: Literal[
+        "register",
+        "registered",
+        "snapshot",
+        "offer",
+        "answer",
+        "ice",
+        "product",
+        "live",
+        "leave",
+        "end",
+        "heartbeat",
+        "error",
+    ]
+    peer_id: UUID | None = None
+    session_id: UUID | None = None
+    role: Literal["seller", "viewer"] | None = None
+    target_id: UUID | None = None
+    sender_id: UUID | None = None
+    sdp: str | None = Field(default=None, max_length=98304)
+    candidate: IceCandidate | None = None
+    product_id: UUID | None = None
+    snapshot: SessionSnapshot | None = None
+    code: str | None = Field(default=None, max_length=80)
+    message: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def signal_payload(self):
+        required = {
+            "register": ("peer_id", "role"),
+            "registered": ("peer_id", "snapshot"),
+            "snapshot": ("snapshot",),
+            "offer": ("target_id", "sdp"),
+            "answer": ("target_id", "sdp"),
+            "ice": ("target_id", "candidate"),
+            "error": ("code", "message"),
+        }
+        if any(getattr(self, field) is None for field in required.get(self.type, ())):
+            raise ValueError("Missing fields for signaling event type")
+        if self.type in ("offer", "answer") and not self.sdp.strip():
+            raise ValueError("SDP must be nonempty")
+        if self.type == "register" and self.role == "viewer" and self.session_id is None:
+            raise ValueError("Viewers require session_id")
+        if self.type == "register" and self.role == "seller" and self.session_id is not None:
+            raise ValueError("Sellers create a new session")
+        return self
+
+
 class SharedContracts(Contract):
     product: Product
     review: Review
@@ -174,3 +241,5 @@ class SharedContracts(Contract):
     product_summary: ProductSummary
     product_detail: ProductDetail
     import_result: ImportResult
+    signal_event: SignalEvent
+    session_snapshot: SessionSnapshot

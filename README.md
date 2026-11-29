@@ -1,10 +1,10 @@
 # Borderless Commerce · 无界商贸
 
-TASK-002 adds the canonical product/evidence data layer and a read-only Product Catalog to the accepted TASK-001 foundation. This standalone modular monolith has no private-project dependencies. Intelligence, Studio, Live and Copilot remain accessible; AI and media features remain deferred. The database is empty by default, with no market data or automatic fixture loading.
+TASK-003 adds genuine seller-to-viewer WebRTC audio/video to the accepted product/evidence and foundation layers. This standalone modular monolith has no private-project dependencies. Intelligence, Studio, Live and Copilot remain accessible; AI features remain deferred. The database is empty by default, with no market data or automatic fixture loading.
 
 ## Requirements
 
-- macOS Apple Silicon supported; verified versions and results are in [the TASK-002 implementation report](docs/task002-implementation-report.md).
+- macOS Apple Silicon supported; verified versions and results are in [the TASK-003 implementation report](docs/task003-implementation-report.md).
 - Python **3.12** and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 - Node.js **22.12+** (Node 24 recommended) and **pnpm 11.25.0**. Install Node and pnpm using their official installers, or use Corepack where available: `corepack enable && corepack prepare pnpm@11.25.0 --activate`.
 - Internet for initial dependency/browser downloads. Normal app operation needs no external service, API key, or AI model.
@@ -29,7 +29,7 @@ The `.env` copies are optional for defaults. Never place credentials in `VITE_` 
 Terminal 1, repository root:
 
 ```sh
-uv run --project backend uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --ws-max-size 8192
+uv run --project backend uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --ws-max-size 131072
 ```
 
 Terminal 2:
@@ -70,6 +70,34 @@ Browser tests start real backend and frontend processes, render each direct rout
 
 For a production asset build, `pnpm build` writes `frontend/dist`. `pnpm preview` previews those static assets only; it does **not** proxy the backend. Deployment and production hosting are outside TASK-001. The documented local demonstration uses `pnpm dev` with its API proxy.
 
+## Live audiovisual demonstration
+
+Use one backend process and Chrome on the same computer. Camera/microphone access needs localhost/127.0.0.1 or HTTPS and browser/OS permissions. No external STUN/TURN or internet service is used after dependencies are installed.
+
+1. Open `/studio`. Select the desired camera/microphone, then click **启用摄像头与麦克风 / Enable camera & mic**. Grant both permissions and check the muted local preview.
+2. Optionally choose an existing catalog product (or leave it unselected). The normal database remains empty until you create/import factual products through the existing API.
+3. Click **开始直播 / Start stream**. Copy/open the viewer link in separate Chrome contexts/tabs on this computer.
+4. At `/live?session=<id>`, click **加入直播 / Join stream**. The viewer receives the seller's remote audio/video without requesting its own devices. If autoplay is blocked, click **Play audio & video**. Use headphones to avoid feedback.
+5. Up to three viewers may join. Studio shows both actual media connections and joined registrations. Change the product during the stream; media connections continue.
+6. Mute/unmute or disable/enable camera as needed. Click **End & release devices** to close the session and stop camera/microphone. Studio route changes also release devices. To select different inputs, End/release first.
+
+Viewer Leave releases its PC/socket. A transient viewer signaling failure allows at most three reconnect attempts (1/2/4 seconds); seller signaling loss fails closed and requires an explicit new stream. Restarting the backend loses in-memory session IDs. Do not use multiple backend workers or `--reload` during a live demonstration. No media sessions are written to SQLite; schema remains v2.
+
+Same-machine loopback is the verified target. LAN, NAT/internet, Safari/Firefox, organizer devices and physical capture availability require separate testing. No public exposure or production hosting. [Media/signaling guide](docs/media-signaling.md) explains bounds, lifecycle and the future speech interface; [TASK-003 report](docs/task003-implementation-report.md) records synthetic-media versus hardware observations.
+
+Run audiovisual browser tests with explicit synthetic Chrome camera and sine-wave microphone input:
+
+```sh
+cd frontend
+PLAYWRIGHT_CHANNEL=chrome pnpm test
+# Optional ten-minute two-viewer stability run:
+PLAYWRIGHT_CHANNEL=chrome MEDIA_SOAK_SECONDS=600 pnpm test --grep 'real media'
+# Separate opt-in host hardware probe (no fake media; may need macOS permissions):
+PLAYWRIGHT_CHANNEL=chrome REAL_HARDWARE=1 pnpm test --grep 'host hardware'
+```
+
+The media test uses independent browser contexts, native WebRTC, decoded/rendered frame counters and inbound audio RTP/energy statistics. Test-only failure injections do not substitute for positive media transport assertions. Metrics/screenshots are written under ignored `frontend/test-results/`. Recording/export and speech/translation are not implemented.
+
 ## Product data and imports
 
 See [the data/API guide](docs/product-data.md) for complete fields, relationships, import formats and HTTP errors. API docs at `/docs` expose the canonical request models.
@@ -107,9 +135,9 @@ Contracts cover products, evidence, cultural knowledge, compliance, reviews, cat
 - `frontend/src/modules/`: four independent route screens with a shared application shell.
 - `contracts/`: generated language-neutral schema and frontend types.
 - `backend/tests/`, `frontend/tests/`: backend integration and browser acceptance coverage.
-- [Architecture](docs/architecture.md), [contest and technical risks](docs/risks.md), [TASK-002 verification report](docs/task002-implementation-report.md), [data/API guide](docs/product-data.md), [historical TASK-001 report](docs/implementation-report.md).
+- [Architecture](docs/architecture.md), [contest and technical risks](docs/risks.md), [TASK-003 verification report](docs/task003-implementation-report.md), [TASK-002 report](docs/task002-implementation-report.md), [media/signaling guide](docs/media-signaling.md), [data/API guide](docs/product-data.md), [historical TASK-001 report](docs/implementation-report.md).
 
-No AI, streaming media, subtitles, translation, currency conversion, fabricated research, authentication, or external publishing is included. The UI is Chinese-first with English labels to support preparation; a Chinese presentation and organizer approval still require separate work.
+No AI, subtitles, translation, currency conversion, fabricated research, authentication, media server, or external publishing is included. The UI is Chinese-first with English labels to support preparation; a Chinese presentation and organizer approval still require separate work.
 
 ## Troubleshooting
 

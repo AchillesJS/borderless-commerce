@@ -51,3 +51,69 @@ async def websocket_connection(socket: WebSocket):
             )
     except WebSocketDisconnect:
         pass
+
+
+@router.websocket("/signaling")
+async def signaling(socket: WebSocket):
+    import asyncio
+
+    from app.catalog.repository import Catalog, CatalogError
+    from app.modules.live.sessions import MAX_MESSAGE_BYTES, SignalError
+    from app.schemas import SignalEvent
+
+    origin = socket.headers.get("origin")
+    if origin is not None and origin not in socket.app.state.settings.allowed_origins:
+        await socket.close(code=1008)
+        return
+    await socket.accept()
+    registry = socket.app.state.sessions
+    peer = None
+    try:
+        while True:
+            packet = await asyncio.wait_for(socket.receive(), timeout=45 if peer else 10)
+            if packet["type"] == "websocket.disconnect":
+                break
+            raw = packet.get("text")
+            if raw is None:
+                await socket.close(code=1003)
+                break
+            if len(raw.encode("utf-8")) > MAX_MESSAGE_BYTES:
+                await socket.close(code=1009)
+                break
+            try:
+                incoming = SignalEvent.model_validate_json(raw)
+                if peer is None:
+                    if incoming.type != "register":
+                        raise SignalError("registration", "Register before sending events")
+                    peer = await registry.register(socket, incoming)
+                else:
+                    await registry.handle(peer, incoming, Catalog(socket.app.state.database))
+                    if incoming.type in ("leave", "end"):
+                        break
+            except ValidationError:
+                await socket.send_json(
+                    SignalEvent(
+                        type="error", code="malformed", message="Malformed signaling event"
+                    ).model_dump(mode="json")
+                )
+            except (SignalError, CatalogError) as error:
+                await socket.send_json(
+                    SignalEvent(
+                        type="error",
+                        code=error.code,
+                        message=error.message,
+                        target_id=incoming.target_id,
+                    ).model_dump(mode="json")
+                )
+    except (WebSocketDisconnect, asyncio.TimeoutError):
+        pass
+    finally:
+        import anyio
+
+        with anyio.CancelScope(shield=True):
+            if peer:
+                await registry.disconnect(peer)
+            try:
+                await socket.close()
+            except (RuntimeError, WebSocketDisconnect):
+                pass

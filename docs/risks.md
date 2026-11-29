@@ -9,11 +9,11 @@ Competition constraints below come from the user's supplied contest summary; the
 | Chinese presentation and defense | Chinese-first UI labels support preparation but do not satisfy presentation requirements. Prepare a Chinese script, architecture explanation, limitations, and Q&A; rehearse within the organizer's allotted time. |
 | Organizer-provided equipment and onsite software approval | Confirm permitted OS, installation/admin rights, runtimes, browser, camera/audio devices, network policy, display resolution, and explicit software approval. Do not assume personal Mac software or equipment is allowed. Obtain approval and rehearse on equivalent equipment. |
 | First-time downloads / restricted venue network | Dependencies and Chromium need internet once. Preinstall approved dependencies; test cold startup offline after installation. A lockfile does not bundle dependencies. |
-| Foundation scope versus perceived AI capability | The four screens are scaffolding. No analytics, virtual studio, translation, grounded AI advice, or video broadcast works yet. Describe only implemented connectivity and storage. No fabricated market insights or product claims. |
-| WebRTC readiness | Media transport is a documented extension boundary only. Camera capture, signaling, NAT traversal, HTTPS, codecs, and scaling are untested and unimplemented. |
+| Foundation scope versus perceived AI capability | Studio/Live now support bounded local WebRTC; Intelligence/Copilot AI, virtual scenes and translation remain unimplemented. Describe only tested media, connectivity and storage. No fabricated market insights or product claims. |
+| WebRTC readiness | Same-machine Chrome WebRTC uses host ICE candidates only. LAN/NAT/internet, organizer hardware, browser/OS permissions and other browsers remain unverified; no STUN/TURN/SFU is provided. |
 | SQLite and local storage | Good for one local demo. No multi-host writes, online migration system, backups, or privacy lifecycle. Product document table is empty by default. Plan migration and backup before real data. |
 | Public exposure | No authentication, authorization, rate limits, multi-tenant isolation, or production hosting hardening. Servers bind to loopback. Evaluate these before any public deployment. |
-| Contract semantics | Generated TS types do not validate browser runtime data. Currency/language shape checks do not verify real codes or conversion rates; evidence fields do not prove product truth. |
+| Contract semantics | Generated TS types do not validate browser runtime data. Product currency codes use the TASK-002 offline snapshot; language tags, exchange rates and real source authenticity are not established by types; evidence fields do not prove product truth. |
 | Dependency changes | Use frozen installs and the checked-in lockfiles. Verify updates deliberately. Record any test warnings in the report. |
 
 No remote repository or site publication is part of this task.
@@ -27,4 +27,14 @@ No remote repository or site publication is part of this task.
 - Media/source references are only text identifiers. No asset upload, archival, URL validation/fetching, file copying, or identity-document ingestion is provided. Do not store passport/visa documents in the repository or attach them as product references.
 - Currency codes use an offline ISO 4217 snapshot and require deliberate maintenance. Prices remain minor-unit integers; no conversions or currency-specific presentation claims are made.
 - Culture/compliance/product replacements have no historical audit log. Evidence/reviews are append-only through the API; external SQL edits can bypass application relationship checks. Manually reassess compliance when product facts or applicable rules change.
-- Catalog is read-only; use the local API to author/import. No TASK-003, AI, translation, sentiment analysis, streaming media or deployment work is included.
+- At the TASK-002 milestone the catalog was read-only and media was deferred. TASK-003 below adds live media; authoring/imports remain in the local API. AI, translation, sentiment analysis and deployment remain out of scope.
+
+
+## TASK-003 audiovisual risks
+
+- One seller encodes/uploads separately for up to three viewers. More viewers are rejected; no scalability or internet-broadcast claim. Loopback does not establish LAN/NAT behavior, and a copied localhost link is local to the computer opening it.
+- Capture requires a secure browser context, camera and microphone availability, and browser/macOS permission. Synthetic test video and sine-wave audio verify transport, not physical device/lighting/audio quality. The report distinguishes the host hardware probe.
+- A seller signaling failure or route change deliberately ends capture/session. Viewers reconnect at most three times; backend restart loses session IDs. Use one Uvicorn worker without reload during a demo. Verify approved equipment and network topology in advance.
+- Audio playback may require a viewer gesture. Mute the local preview and use headphones; live speakers can feed back into the seller microphone. Disabling camera sends a disabled track; End releases the device.
+- In-memory roles and UUIDs provide local isolation, not authentication. Do not expose the app publicly or attach personal identity documents. No software/AI-development approval, independent creation eligibility or organizer equipment compatibility has been obtained or established by this implementation.
+- No STT, translation, subtitle, TTS, AI inference or recording/upload is hidden in the pipeline. Optional MediaRecorder support does not prove competition MP4 compliance; conversion/approved-tool and Chinese commercial presentation requirements need separate preparation.

@@ -1,0 +1,173 @@
+"""One-process, bounded WebRTC signaling registry. Media never enters Python."""
+
+import asyncio
+from dataclasses import dataclass, field
+from uuid import UUID, uuid4
+
+from fastapi import WebSocket, WebSocketDisconnect
+
+from app.schemas import SessionSnapshot, SignalEvent
+
+MAX_MESSAGE_BYTES = 131072  # 128 KiB JSON envelope; SDP <=96 KiB, ICE <=4 KiB
+MAX_SESSIONS = 16
+MAX_VIEWERS = 3
+
+
+@dataclass
+class Peer:
+    id: UUID
+    socket: WebSocket
+    session_id: UUID
+    role: str
+
+
+@dataclass
+class Session:
+    id: UUID
+    seller: Peer
+    viewers: dict[UUID, Peer] = field(default_factory=dict)
+    state: str = "starting"
+    product_id: UUID | None = None
+
+    def snapshot(self):
+        return SessionSnapshot(
+            session_id=self.id,
+            state=self.state,
+            seller_id=self.seller.id,
+            viewer_ids=list(self.viewers),
+            product_id=self.product_id,
+        )
+
+
+class SignalError(Exception):
+    def __init__(self, code, message):
+        self.code, self.message = code, message
+
+
+async def send(peer, event):
+    try:
+        await asyncio.wait_for(peer.socket.send_json(event.model_dump(mode="json")), 2)
+    except (RuntimeError, OSError, WebSocketDisconnect, asyncio.TimeoutError):
+        pass  # receiver loop / idle timeout owns cleanup; never block other peers indefinitely
+
+
+class Sessions:
+    def __init__(self):
+        self.sessions: dict[UUID, Session] = {}
+        self.peers: dict[UUID, Peer] = {}
+        self.lock = asyncio.Lock()
+
+    async def broadcast(self, session):
+        event = SignalEvent(type="snapshot", snapshot=session.snapshot())
+        await asyncio.gather(
+            *(send(peer, event) for peer in [session.seller, *session.viewers.values()])
+        )
+
+    async def register(self, socket, event):
+        async with self.lock:
+            if event.peer_id in self.peers:
+                raise SignalError("duplicate_peer", "Peer ID already registered")
+            if event.role == "seller":
+                if len(self.sessions) >= MAX_SESSIONS:
+                    raise SignalError("capacity", "Local session capacity reached")
+                sid = uuid4()
+                peer = Peer(event.peer_id, socket, sid, "seller")
+                session = Session(sid, peer)
+                self.sessions[sid] = session
+            else:
+                session = self.sessions.get(event.session_id)
+                if not session or session.state != "live":
+                    raise SignalError("session_unavailable", "Session is not live or has ended")
+                if len(session.viewers) >= MAX_VIEWERS:
+                    raise SignalError("capacity", "Maximum three viewers per seller")
+                peer = Peer(event.peer_id, socket, session.id, "viewer")
+                session.viewers[peer.id] = peer
+            self.peers[peer.id] = peer
+            await send(
+                peer, SignalEvent(type="registered", peer_id=peer.id, snapshot=session.snapshot())
+            )
+            await self.broadcast(session)
+            return peer
+
+    async def handle(self, peer, event, catalog):
+        async with self.lock:
+            session = self.sessions.get(peer.session_id)
+            if not session or self.peers.get(peer.id) is not peer:
+                raise SignalError("session_unavailable", "Session ended")
+            if (
+                event.session_id not in (None, session.id)
+                or event.sender_id is not None
+                or event.peer_id is not None
+                or event.role is not None
+            ):
+                raise SignalError("identity", "Sender/session identity is bound to the socket")
+            if event.type in ("offer", "answer", "ice"):
+                target = self.peers.get(event.target_id)
+                if not target or target.session_id != session.id or target.role == peer.role:
+                    raise SignalError(
+                        "target", "Target must be the opposite role in the same session"
+                    )
+                if (event.type == "offer" and peer.role != "seller") or (
+                    event.type == "answer" and peer.role != "viewer"
+                ):
+                    raise SignalError("role", "Only seller offers and viewer answers")
+                await send(
+                    target,
+                    event.model_copy(update={"sender_id": peer.id, "session_id": session.id}),
+                )
+            elif event.type in ("product", "live", "end"):
+                if peer.role != "seller":
+                    raise SignalError("role", "Only seller can control session/product")
+                if event.type == "end":
+                    await self.finish(session)
+                elif event.type == "live":
+                    if session.state != "starting":
+                        raise SignalError("state", "Session already started")
+                    session.state = "live"
+                    await self.broadcast(session)
+                else:
+                    if event.product_id is not None:
+                        # Catalog is canonical; validate without copying product data into session state.
+                        await asyncio.to_thread(catalog.detail, event.product_id)
+                    session.product_id = event.product_id
+                    await self.broadcast(session)
+            elif event.type == "heartbeat":
+                await send(peer, SignalEvent(type="snapshot", snapshot=session.snapshot()))
+            elif event.type == "leave":
+                await self.remove(peer)
+            else:
+                raise SignalError("event", "Event not allowed from a registered client")
+
+    async def finish(self, session):
+        # Remove authoritative registrations before notification awaits/cancellation.
+        self.sessions.pop(session.id, None)
+        peers = [session.seller, *session.viewers.values()]
+        for peer in peers:
+            self.peers.pop(peer.id, None)
+        session.state = "stopping"
+        await self.broadcast(session)
+        session.state = "ended"
+        await self.broadcast(session)
+        for peer in peers:
+            try:
+                await peer.socket.close(code=1000)
+            except (RuntimeError, OSError, WebSocketDisconnect):
+                pass
+
+    async def remove(self, peer):
+        # Caller holds registry lock.
+        if self.peers.get(peer.id) is not peer:
+            return
+        self.peers.pop(peer.id, None)
+        session = self.sessions.get(peer.session_id)
+        if not session:
+            return
+        if peer.role == "seller":
+            await self.finish(session)
+        else:
+            session.viewers.pop(peer.id, None)
+            await self.broadcast(session)
+
+    async def disconnect(self, peer):
+        async with self.lock:
+            await self.remove(peer)
