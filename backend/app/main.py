@@ -3,6 +3,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.catalog.repository import CatalogError
+from app.catalog.router import catalog_error, router as catalog_router
 from app.config import Settings
 from app.database import Database
 from app.modules.live.router import router as live_router
@@ -24,7 +26,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.allowed_origins,
-        allow_methods=["GET"],
+        allow_methods=["GET", "POST", "PUT"],
         allow_headers=["Content-Type"],
     )
 
@@ -36,6 +38,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=503, detail="Database unavailable") from exc
         return Health(status="ok", database="ok")
 
+    application.add_exception_handler(CatalogError, catalog_error)
+    application.include_router(catalog_router, prefix="/api", tags=["catalog"])
     application.include_router(live_router, prefix="/api/live", tags=["live"])
     return application
 

@@ -9,7 +9,10 @@ sys.path.insert(0, str(ROOT / "backend"))
 from app.schemas import SharedContracts  # noqa: E402
 
 path = ROOT / "contracts/schema.json"
-content = json.dumps(SharedContracts.model_json_schema(), indent=2, sort_keys=True) + "\n"
+content = (
+    json.dumps(SharedContracts.model_json_schema(mode="serialization"), indent=2, sort_keys=True)
+    + "\n"
+)
 if "--check" in sys.argv:
     if path.read_text() != content:
         raise SystemExit("Contracts are stale: regenerate JSON schema and TypeScript.")

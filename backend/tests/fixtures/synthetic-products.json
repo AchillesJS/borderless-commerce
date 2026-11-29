@@ -1,0 +1,23 @@
+[
+  {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "SYNTHETIC TEST PRODUCT — not real merchandise",
+    "description": "Automated testing only. No factual product or market claims.",
+    "localized_names": {"zh-CN": "合成测试商品（非真实商品）", "en": "SYNTHETIC TEST PRODUCT"},
+    "localized_descriptions": {"zh-CN": "仅用于自动化测试，不代表真实商品、价格或产地。"},
+    "country_of_origin": null,
+    "region_of_origin": null,
+    "category": null,
+    "manufacturer": null,
+    "brand": null,
+    "packaging": null,
+    "quantity": null,
+    "price_minor": 1234,
+    "currency": "CNY",
+    "characteristics": {"测试字段 / Test field": "SYNTHETIC characteristic"},
+    "usage_instructions": {},
+    "media_assets": [],
+    "evidence_ids": [],
+    "synthetic": true
+  }
+]

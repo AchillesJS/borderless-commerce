@@ -1,22 +1,61 @@
 /* Generated from contracts/schema.json. Do not edit. */
 
+export type CustomsStatus = "unknown" | "compliant" | "noncompliant";
+export type EligibilityStatus = "unknown" | "eligible" | "ineligible";
+export type EvidenceIds = string[];
+export type OrganizerApprovalStatus = "unknown" | "pending" | "approved" | "rejected";
+export type ProductId = string;
+export type VerificationNotes = string | null;
+export type ZeroTariffStatus = "unknown" | "eligible" | "ineligible";
+export type Country = string | null;
+export type CulturalContext = string | null;
+export type EvidenceIds1 = string[];
+export type OriginStory = string | null;
+export type ProductId1 = string;
+export type ProductionProcess = string | null;
+export type Region = string | null;
+export type FactualStatement = string;
+export type Id = string;
+export type ProductId2 = string;
+export type RetrievalDate = string | null;
+export type SourceReference = string;
+export type SourceTitle = string;
+export type SourceType = "web" | "document" | "manufacturer" | "organizer" | "other";
+export type Synthetic = boolean;
+export type VerificationNotes1 = string | null;
+export type VerificationStatus = "unverified" | "verified" | "rejected";
 export type Database = "ok";
 export type Status = "ok";
-export type Currency = string;
-export type Description = string;
+export type Ids = string[];
+export type Imported = number;
+export type Brand = string | null;
+export type Category = string | null;
+export type CountryOfOrigin = string | null;
+export type Currency = string | null;
+export type Description = string | null;
+export type EvidenceIds2 = string[];
 export type EvidenceSources = string[];
-export type Id = string;
-export type Name = string;
-export type PriceMinor = number;
-export type Synthetic = boolean;
 export type Id1 = string;
-export type Language = string;
-export type ProductId = string;
-export type Rating = number;
-export type Source = string;
+export type Manufacturer = string | null;
+export type MediaAssets = string[];
+export type Name = string;
+export type Packaging = string | null;
+export type PriceMinor = number | null;
+export type Quantity = string | null;
+export type RegionOfOrigin = string | null;
 export type Synthetic1 = boolean;
-export type Text = string;
+export type Evidence = ProductEvidence[];
+export type ReviewCount = number;
+export type ReviewCount1 = number;
 export type Id2 = string;
+export type Language = string;
+export type ProductId3 = string;
+export type PublicationDate = string | null;
+export type Rating = number | null;
+export type Source = string;
+export type Synthetic2 = boolean;
+export type Text = string;
+export type Id3 = string;
 export type Message = string;
 export type OccurredAt = string;
 export type Type = "connection.ready" | "ping" | "pong" | "error";
@@ -27,44 +66,122 @@ export type SubtitlesEnabled = boolean;
 export type ViewerId = string;
 
 export interface SharedContracts {
+  compliance: ProductCompliance;
+  culture: CulturalKnowledge;
+  evidence: ProductEvidence;
   health: Health;
+  import_result: ImportResult;
   product: Product;
+  product_detail: ProductDetail;
+  product_summary: ProductSummary;
   review: Review;
   stream_event: StreamEvent;
   viewer_preference: ViewerPreference;
+}
+export interface ProductCompliance {
+  customs_status: CustomsStatus;
+  eligibility_status: EligibilityStatus;
+  evidence_ids: EvidenceIds;
+  organizer_approval_status: OrganizerApprovalStatus;
+  product_id: ProductId;
+  verification_notes: VerificationNotes;
+  zero_tariff_status: ZeroTariffStatus;
+}
+export interface CulturalKnowledge {
+  country: Country;
+  cultural_context: CulturalContext;
+  evidence_ids: EvidenceIds1;
+  origin_story: OriginStory;
+  product_id: ProductId1;
+  production_process: ProductionProcess;
+  region: Region;
+}
+export interface ProductEvidence {
+  factual_statement: FactualStatement;
+  id: Id;
+  product_id: ProductId2;
+  retrieval_date: RetrievalDate;
+  source_reference: SourceReference;
+  source_title: SourceTitle;
+  source_type: SourceType;
+  synthetic: Synthetic;
+  verification_notes: VerificationNotes1;
+  verification_status: VerificationStatus;
 }
 export interface Health {
   database: Database;
   status: Status;
 }
+export interface ImportResult {
+  ids: Ids;
+  imported: Imported;
+}
 export interface Product {
+  brand: Brand;
+  category: Category;
+  characteristics: Characteristics;
+  country_of_origin: CountryOfOrigin;
   currency: Currency;
   description: Description;
+  evidence_ids: EvidenceIds2;
   evidence_sources: EvidenceSources;
-  id: Id;
+  id: Id1;
+  localized_descriptions: LocalizedDescriptions;
+  localized_names: LocalizedNames;
+  manufacturer: Manufacturer;
+  media_assets: MediaAssets;
   name: Name;
+  packaging: Packaging;
   price_minor: PriceMinor;
-  synthetic: Synthetic;
+  quantity: Quantity;
+  region_of_origin: RegionOfOrigin;
+  synthetic: Synthetic1;
+  usage_instructions: UsageInstructions;
   verified_facts: VerifiedFacts;
+}
+export interface Characteristics {
+  [k: string]: string;
+}
+export interface LocalizedDescriptions {
+  [k: string]: string;
+}
+export interface LocalizedNames {
+  [k: string]: string;
+}
+export interface UsageInstructions {
+  [k: string]: string;
 }
 export interface VerifiedFacts {
   [k: string]: string;
 }
+export interface ProductDetail {
+  compliance: ProductCompliance;
+  culture: CulturalKnowledge;
+  evidence: Evidence;
+  product: Product;
+  review_count: ReviewCount;
+}
+export interface ProductSummary {
+  compliance: ProductCompliance;
+  product: Product;
+  review_count: ReviewCount1;
+}
 export interface Review {
-  id: Id1;
+  id: Id2;
   language: Language;
-  product_id: ProductId;
+  product_id: ProductId3;
+  publication_date: PublicationDate;
   rating: Rating;
   source: Source;
-  synthetic: Synthetic1;
+  synthetic: Synthetic2;
   text: Text;
 }
 export interface StreamEvent {
-  id: Id2;
+  id: Id3;
   message: Message;
   occurred_at: OccurredAt;
   type: Type;
-  version?: Version;
+  version: Version;
 }
 export interface ViewerPreference {
   currency: Currency1;

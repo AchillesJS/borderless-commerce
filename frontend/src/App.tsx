@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router';
 import type { Health } from '../../contracts/types';
+import Catalog, { CatalogDetail } from './modules/Catalog';
 import Intelligence from './modules/Intelligence';
 import Studio from './modules/Studio';
 import Live from './modules/Live';
 import Copilot from './modules/Copilot';
 
-const modules = [ ['intelligence', '市场洞察', 'Intelligence'], ['studio', '虚拟演播室', 'Studio'], ['live', '多语直播', 'Live'], ['copilot', '卖家助手', 'Copilot'] ];
+const modules = [ ['intelligence', '市场洞察', 'Intelligence'], ['studio', '虚拟演播室', 'Studio'], ['live', '多语直播', 'Live'], ['copilot', '卖家助手', 'Copilot'], ['catalog', '商品目录', 'Product Catalog'] ];
 
 export default function App() {
   const [health, setHealth] = useState('正在连接 / Connecting');
@@ -33,8 +34,10 @@ export default function App() {
       <Route path="/studio" element={<Studio />} />
       <Route path="/live" element={<Live />} />
       <Route path="/copilot" element={<Copilot />} />
+      <Route path="/catalog" element={<Catalog />} />
+      <Route path="/catalog/:productId" element={<CatalogDetail />} />
       <Route path="*" element={<section><h2>页面不存在 / Page not found</h2></section>} />
     </Routes></main>
-    <footer>TASK-001 · 基础框架 / Foundation only · 本地运行 / Local-first</footer>
+    <footer>TASK-002 · 商品知识层 / Product knowledge · 本地运行 / Local-first</footer>
   </div>;
 }

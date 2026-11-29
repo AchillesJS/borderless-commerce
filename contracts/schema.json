@@ -1,5 +1,94 @@
 {
   "$defs": {
+    "CulturalKnowledge": {
+      "additionalProperties": false,
+      "properties": {
+        "country": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Country"
+        },
+        "cultural_context": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cultural Context"
+        },
+        "evidence_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "origin_story": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Origin Story"
+        },
+        "product_id": {
+          "format": "uuid",
+          "title": "Product Id",
+          "type": "string"
+        },
+        "production_process": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Production Process"
+        },
+        "region": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Region"
+        }
+      },
+      "required": [
+        "product_id",
+        "country",
+        "region",
+        "cultural_context",
+        "origin_story",
+        "production_process",
+        "evidence_ids"
+      ],
+      "title": "CulturalKnowledge",
+      "type": "object"
+    },
     "Health": {
       "additionalProperties": false,
       "properties": {
@@ -21,18 +110,107 @@
       "title": "Health",
       "type": "object"
     },
+    "ImportResult": {
+      "additionalProperties": false,
+      "properties": {
+        "ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Ids",
+          "type": "array"
+        },
+        "imported": {
+          "title": "Imported",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "imported",
+        "ids"
+      ],
+      "title": "ImportResult",
+      "type": "object"
+    },
     "Product": {
       "additionalProperties": false,
       "properties": {
+        "brand": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Brand"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Category"
+        },
+        "characteristics": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Characteristics",
+          "type": "object"
+        },
+        "country_of_origin": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Country Of Origin"
+        },
         "currency": {
-          "pattern": "^[A-Z]{3}$",
-          "title": "Currency",
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Currency"
         },
         "description": {
-          "maxLength": 5000,
-          "title": "Description",
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "evidence_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
         },
         "evidence_sources": {
           "items": {
@@ -46,20 +224,104 @@
           "title": "Id",
           "type": "string"
         },
+        "localized_descriptions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Localized Descriptions",
+          "type": "object"
+        },
+        "localized_names": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Localized Names",
+          "type": "object"
+        },
+        "manufacturer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Manufacturer"
+        },
+        "media_assets": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Media Assets",
+          "type": "array"
+        },
         "name": {
           "maxLength": 200,
           "minLength": 1,
           "title": "Name",
           "type": "string"
         },
+        "packaging": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Packaging"
+        },
         "price_minor": {
-          "minimum": 0,
-          "title": "Price Minor",
-          "type": "integer"
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Price Minor"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quantity"
+        },
+        "region_of_origin": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Region Of Origin"
         },
         "synthetic": {
           "title": "Synthetic",
           "type": "boolean"
+        },
+        "usage_instructions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Usage Instructions",
+          "type": "object"
         },
         "verified_facts": {
           "additionalProperties": {
@@ -73,13 +335,260 @@
         "id",
         "name",
         "description",
+        "localized_names",
+        "localized_descriptions",
+        "country_of_origin",
+        "region_of_origin",
+        "category",
+        "manufacturer",
+        "brand",
+        "packaging",
+        "quantity",
         "price_minor",
         "currency",
+        "characteristics",
+        "usage_instructions",
+        "media_assets",
+        "evidence_ids",
         "verified_facts",
         "evidence_sources",
         "synthetic"
       ],
       "title": "Product",
+      "type": "object"
+    },
+    "ProductCompliance": {
+      "additionalProperties": false,
+      "properties": {
+        "customs_status": {
+          "default": "unknown",
+          "enum": [
+            "unknown",
+            "compliant",
+            "noncompliant"
+          ],
+          "title": "Customs Status",
+          "type": "string"
+        },
+        "eligibility_status": {
+          "default": "unknown",
+          "enum": [
+            "unknown",
+            "eligible",
+            "ineligible"
+          ],
+          "title": "Eligibility Status",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "organizer_approval_status": {
+          "default": "unknown",
+          "enum": [
+            "unknown",
+            "pending",
+            "approved",
+            "rejected"
+          ],
+          "title": "Organizer Approval Status",
+          "type": "string"
+        },
+        "product_id": {
+          "format": "uuid",
+          "title": "Product Id",
+          "type": "string"
+        },
+        "verification_notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verification Notes"
+        },
+        "zero_tariff_status": {
+          "default": "unknown",
+          "enum": [
+            "unknown",
+            "eligible",
+            "ineligible"
+          ],
+          "title": "Zero Tariff Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "product_id",
+        "eligibility_status",
+        "organizer_approval_status",
+        "zero_tariff_status",
+        "customs_status",
+        "evidence_ids",
+        "verification_notes"
+      ],
+      "title": "ProductCompliance",
+      "type": "object"
+    },
+    "ProductDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "compliance": {
+          "$ref": "#/$defs/ProductCompliance"
+        },
+        "culture": {
+          "$ref": "#/$defs/CulturalKnowledge"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/ProductEvidence"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "product": {
+          "$ref": "#/$defs/Product"
+        },
+        "review_count": {
+          "title": "Review Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "product",
+        "compliance",
+        "review_count",
+        "evidence",
+        "culture"
+      ],
+      "title": "ProductDetail",
+      "type": "object"
+    },
+    "ProductEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "factual_statement": {
+          "maxLength": 10000,
+          "minLength": 1,
+          "title": "Factual Statement",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "product_id": {
+          "format": "uuid",
+          "title": "Product Id",
+          "type": "string"
+        },
+        "retrieval_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Retrieval Date"
+        },
+        "source_reference": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Source Reference",
+          "type": "string"
+        },
+        "source_title": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Source Title",
+          "type": "string"
+        },
+        "source_type": {
+          "enum": [
+            "web",
+            "document",
+            "manufacturer",
+            "organizer",
+            "other"
+          ],
+          "title": "Source Type",
+          "type": "string"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "verification_notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verification Notes"
+        },
+        "verification_status": {
+          "default": "unverified",
+          "enum": [
+            "unverified",
+            "verified",
+            "rejected"
+          ],
+          "title": "Verification Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "product_id",
+        "source_type",
+        "source_title",
+        "source_reference",
+        "factual_statement",
+        "retrieval_date",
+        "verification_status",
+        "verification_notes",
+        "synthetic"
+      ],
+      "title": "ProductEvidence",
+      "type": "object"
+    },
+    "ProductSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "compliance": {
+          "$ref": "#/$defs/ProductCompliance"
+        },
+        "product": {
+          "$ref": "#/$defs/Product"
+        },
+        "review_count": {
+          "title": "Review Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "product",
+        "compliance",
+        "review_count"
+      ],
+      "title": "ProductSummary",
       "type": "object"
     },
     "Review": {
@@ -101,13 +610,35 @@
           "title": "Product Id",
           "type": "string"
         },
+        "publication_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Publication Date"
+        },
         "rating": {
-          "maximum": 5,
-          "minimum": 1,
-          "title": "Rating",
-          "type": "integer"
+          "anyOf": [
+            {
+              "maximum": 5,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rating"
         },
         "source": {
+          "maxLength": 2000,
           "minLength": 1,
           "title": "Source",
           "type": "string"
@@ -130,6 +661,7 @@
         "language",
         "rating",
         "source",
+        "publication_date",
         "synthetic"
       ],
       "title": "Review",
@@ -171,6 +703,7 @@
         }
       },
       "required": [
+        "version",
         "type",
         "id",
         "occurred_at",
@@ -215,11 +748,29 @@
   },
   "additionalProperties": false,
   "properties": {
+    "compliance": {
+      "$ref": "#/$defs/ProductCompliance"
+    },
+    "culture": {
+      "$ref": "#/$defs/CulturalKnowledge"
+    },
+    "evidence": {
+      "$ref": "#/$defs/ProductEvidence"
+    },
     "health": {
       "$ref": "#/$defs/Health"
     },
+    "import_result": {
+      "$ref": "#/$defs/ImportResult"
+    },
     "product": {
       "$ref": "#/$defs/Product"
+    },
+    "product_detail": {
+      "$ref": "#/$defs/ProductDetail"
+    },
+    "product_summary": {
+      "$ref": "#/$defs/ProductSummary"
     },
     "review": {
       "$ref": "#/$defs/Review"
@@ -236,7 +787,13 @@
     "review",
     "viewer_preference",
     "stream_event",
-    "health"
+    "health",
+    "evidence",
+    "culture",
+    "compliance",
+    "product_summary",
+    "product_detail",
+    "import_result"
   ],
   "title": "SharedContracts",
   "type": "object"

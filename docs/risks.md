@@ -17,3 +17,14 @@ Competition constraints below come from the user's supplied contest summary; the
 | Dependency changes | Use frozen installs and the checked-in lockfiles. Verify updates deliberately. Record any test warnings in the report. |
 
 No remote repository or site publication is part of this task.
+
+## TASK-002 data risks
+
+- Evidence verification and entered approvals remain manual assertions with supporting notes, not automated authenticity checks or evidence that organizer approval was obtained. Product-origin fields never imply tariff eligibility.
+- Synthetic badges and unverified statuses must remain visible in demonstrations. All shipped product/evidence/review examples are test-only synthetic fixtures; no real products, prices, market reviews or cultural origin claims are supplied.
+- Preserve source-stable UUIDs to prevent repeat imports. Different UUIDs for the same review are not semantically deduplicated. Imports reject duplicates atomically rather than silently skipping rows.
+- Back up the local SQLite database before automatic v1→v2 upgrade; do not run TASK-001 against v2. Migration preserves raw product documents. Manually altered/invalid legacy JSON or historical unsupported currency codes may need correction before current-model catalog reads; startup does not invent replacements or delete originals.
+- Media/source references are only text identifiers. No asset upload, archival, URL validation/fetching, file copying, or identity-document ingestion is provided. Do not store passport/visa documents in the repository or attach them as product references.
+- Currency codes use an offline ISO 4217 snapshot and require deliberate maintenance. Prices remain minor-unit integers; no conversions or currency-specific presentation claims are made.
+- Culture/compliance/product replacements have no historical audit log. Evidence/reviews are append-only through the API; external SQL edits can bypass application relationship checks. Manually reassess compliance when product facts or applicable rules change.
+- Catalog is read-only; use the local API to author/import. No TASK-003, AI, translation, sentiment analysis, streaming media or deployment work is included.
