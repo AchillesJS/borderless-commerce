@@ -3,7 +3,7 @@ import { useMedia } from '../media/useMedia';
 import Video from '../media/Video';
 import ActiveProduct from '../media/ActiveProduct';
 import { useEffect, useRef, useState } from 'react';
-import type { StreamEvent } from '../../../contracts/types';
+import type { ViewerPreference, StreamEvent } from '../../../contracts/types';
 
 function Connectivity() {
   const socket = useRef<WebSocket | null>(null);
@@ -38,6 +38,8 @@ export default function Live() {
   const {controller, state} = useMedia('viewer');
   const [language,setLanguage]=useState<'en'|'zh-CN'>('en');
   const [subtitles,setSubtitles]=useState(true);
+  const [currency,setCurrency]=useState<ViewerPreference['currency']>('CNY');
+  const [displayLanguage,setDisplayLanguage]=useState<ViewerPreference['display_language']>('zh-CN');
   const active = ['starting','live','reconnecting'].includes(state.status);
   return <section><span className="eyebrow">GLOBAL VIEWER</span><h2>多语直播 / Live</h2>
     <p>状态 / Session: <strong data-testid="session-status">{state.status}</strong> · 媒体连接 / Media: <strong data-testid="media-connected">{state.connected ? 'connected' : 'waiting'}</strong></p>
@@ -51,6 +53,10 @@ export default function Live() {
       <button disabled={active || !session} onClick={() => controller.current?.start(session)}>加入直播 / Join stream</button>
       <button disabled={!active} onClick={() => controller.current?.end()}>离开直播 / Leave stream</button></div>
       <p className="muted">观众仅接收远程媒体，不访问摄像头或麦克风。 / Receive-only; no camera or microphone access.</p>
-    </div><ActiveProduct id={state.snapshot?.product_id || null} /></div><Connectivity />
+    </div><div><div className="locale-controls"><label>显示语言 / Display language<select aria-label="Display language" value={displayLanguage} onChange={event=>{const value=event.target.value as ViewerPreference['display_language'];setDisplayLanguage(value);controller.current?.localization(currency,value);}}><option value="zh-CN">简体中文</option><option value="en">English</option></select></label><label>显示货币 / Display currency<select aria-label="Display currency" value={currency} onChange={event=>{const value=event.target.value as ViewerPreference['currency'];setCurrency(value);controller.current?.localization(value,displayLanguage);}}>{['CNY','USD','RUB','EUR','JPY','KWD'].map(code=><option key={code}>{code}</option>)}</select></label></div>
+      <ActiveProduct id={state.snapshot?.product_id || null} currency={currency} language={displayLanguage} onPurchase={quote=>controller.current?.purchase(quote)} live={state.status==='live'} pending={state.purchasePending} />
+      {state.commerceError && <p role="alert">{state.commerceError}</p>}
+      {state.purchase && <div className="simulation-confirmation" data-testid="purchase-confirmation"><strong>模拟购买已确认 / Simulation confirmed — NO PAYMENT</strong><p>数量 / Quantity: {state.purchase.quantity}</p><p>{state.purchase.price.original_total?.formatted}</p><p>{state.purchase.price.estimated_total?.formatted || '无转换估价 / No converted estimate'}</p><p>未发生付款或真实销售 / No payment or real sale occurred</p></div>}
+    </div></div><details className="diagnostics" open={!active}><summary>开发诊断 / Development diagnostics</summary><Connectivity /></details>
   </section>;
 }

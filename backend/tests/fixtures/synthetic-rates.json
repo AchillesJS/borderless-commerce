@@ -1,0 +1,38 @@
+{
+  "id": "55555555-5555-4555-8555-555555555555",
+  "shared_base_currency": "RUB",
+  "effective_at": "2026-01-01T00:00:00Z",
+  "retrieved_at": "2026-01-01T01:00:00Z",
+  "source_title": "SYNTHETIC AUTOMATED TEST RATES \u2014 NOT MARKET DATA",
+  "source_reference": "synthetic://task005-test-only",
+  "synthetic": true,
+  "verification_status": "verified",
+  "verification_notes": "SYNTHETIC validation fixture only; no real-world rate verification.",
+  "rates": [
+    {
+      "base_currency": "USD",
+      "quote_currency": "RUB",
+      "rate": "100"
+    },
+    {
+      "base_currency": "CNY",
+      "quote_currency": "RUB",
+      "rate": "10"
+    },
+    {
+      "base_currency": "EUR",
+      "quote_currency": "RUB",
+      "rate": "125"
+    },
+    {
+      "base_currency": "JPY",
+      "quote_currency": "RUB",
+      "rate": "0.5"
+    },
+    {
+      "base_currency": "KWD",
+      "quote_currency": "RUB",
+      "rate": "300"
+    }
+  ]
+}

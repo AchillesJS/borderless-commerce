@@ -40,6 +40,7 @@ export default function Studio() {
   return <section><span className="eyebrow">BORDERLESS STUDIO</span><h2>直播演播室 / Studio</h2>
     <p>状态 / Session: <strong data-testid="session-status">{state.status}</strong> · 已连接观众 / Connected viewers: <strong data-testid="viewer-count">{state.connected}</strong> / 3 · 已加入 / Joined: {state.snapshot?.viewer_ids.length || 0}</p>
     {state.error && <p role="alert">{state.error}</p>}
+    {state.purchases.length>0 && <div className="simulation-confirmation" data-testid="seller-purchases"><h3>模拟购买通知 / Simulated purchase notifications</h3><p>非真实销售，无付款 / Not real sales; no payments</p>{state.purchases.map(item=><p key={item.request_id}>SIMULATION · {item.quantity} × {item.product_id} · {item.price.original_total?.formatted} · {item.price.estimated_total?.formatted || '无转换估价 / No estimate'}</p>)}</div>}
     <div className="speech-controls"><label>源语言 / Source language<select disabled><option>英语 / English</option></select></label>
       <button disabled={state.status!=='live'} onClick={()=>{const enabled=!ai;setAI(enabled);controller.current?.enableSpeech(enabled);}}>{ai?'停用 AI 翻译 / Disable AI translation':'启用 AI 翻译 / Enable AI translation'}</button>
       {state.speechError && <p role="alert">{state.speechError}</p>}

@@ -10,6 +10,8 @@ from app.database import Database
 from app.modules.live.sessions import Sessions
 from app.modules.live.router import router as live_router
 from app.schemas import Health
+from app.localization.registry import RateRegistry
+from app.localization.router import router as localization_router
 from app.modules.speech.pipeline import SpeechPipeline
 from app.modules.speech.providers import LocalProviders
 from app.modules.speech.router import router as speech_router
@@ -28,7 +30,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application = FastAPI(title="Borderless Commerce", version="0.1.0", lifespan=lifespan)
     application.state.settings = settings
     application.state.database = database
+    application.state.rates = RateRegistry(settings.rate_snapshot_path)
     application.state.sessions = Sessions()
+    application.state.sessions.rates = application.state.rates
     application.state.sessions.database = database
     application.state.speech = SpeechPipeline(
         application.state.sessions, LocalProviders(settings.speech_models_dir), settings
@@ -51,6 +55,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application.add_exception_handler(CatalogError, catalog_error)
     application.include_router(catalog_router, prefix="/api", tags=["catalog"])
+    application.include_router(localization_router, prefix="/api", tags=["localization"])
     application.include_router(speech_router, prefix="/api/speech", tags=["speech"])
     application.include_router(live_router, prefix="/api/live", tags=["live"])
     return application

@@ -1,5 +1,5 @@
 import { SpeechAudio } from './SpeechAudio';
-import type { SpeechEvent, SubtitlePreference, SignalEvent, SessionSnapshot } from '../../../contracts/types';
+import type { SpeechEvent, SubtitlePreference, SignalEvent, SessionSnapshot, ViewerPreference, SimulatedPurchase, SimulatedPurchaseRequest, PriceQuote } from '../../../contracts/types';
 
 export interface MediaState {
   status: string;
@@ -13,11 +13,18 @@ export interface MediaState {
   subtitle: string;
   speechLatency: number | null;
   speechError: string;
+  purchase: SimulatedPurchase | null;
+  purchases: SimulatedPurchase[];
+  purchasePending: boolean;
+  commerceError: string;
 }
 
 // One instance per mounted route. No media/sockets are acquired in the constructor.
 export class MediaSession {
-  state: MediaState = { status: 'idle', error: '', snapshot: null, local: null, remote: null, connected: 0, speech:null, transcript:'', subtitle:'', speechLatency:null, speechError:'' };
+  state: MediaState = { status: 'idle', error: '', snapshot: null, local: null, remote: null, connected: 0, speech:null, transcript:'', subtitle:'', speechLatency:null, speechError:'',purchase:null,purchases:[],purchasePending:false,commerceError:'' };
+  private purchaseId='';
+  private purchaseTimer?: ReturnType<typeof setTimeout>;
+  private locale={currency:'CNY' as ViewerPreference['currency'],display_language:'zh-CN' as ViewerPreference['display_language'],revision:0};
   private audio: SpeechAudio | null = null;
   private capability = '';
   private peerId = '';
@@ -118,7 +125,8 @@ export class MediaSession {
       this.closePeers();
       if (this.role === 'viewer' && this.desired && this.retries < 3 && !this.disposed) {
         const delay = 1000 * 2 ** this.retries++;
-        clearTimeout(this.subtitleTimer);
+        clearTimeout(this.subtitleTimer);clearTimeout(this.purchaseTimer);this.purchaseId='';
+        this.update({purchase:null,purchasePending:false});
         this.update({ status: 'reconnecting', remote: null, subtitle:'',transcript:'',speech:null, error: `正在重连 (${this.retries}/3) / Reconnecting` });
         this.retry = setTimeout(() => { this.retry = undefined; this.connect(); }, delay);
       } else {
@@ -128,6 +136,19 @@ export class MediaSession {
     };
   }
   private async receive(event: SignalEvent) {
+    if(event.type==='commerce.receipt' && event.purchase_receipt){
+      const receipt=event.purchase_receipt;
+      if(receipt.session_id!==this.state.snapshot?.session_id)return;
+      if(this.role==='seller'){
+        const items=[receipt,...this.state.purchases.filter(item=>item.request_id!==receipt.request_id)].slice(0,5);
+        this.update({purchases:items});
+      }else if(receipt.viewer_id===this.peerId && receipt.product_id===this.state.snapshot.product_id && receipt.request_id===this.purchaseId){
+        clearTimeout(this.purchaseTimer);
+        this.update({purchase:receipt,purchasePending:false,commerceError:''});
+      }
+      return;
+    }
+    if(event.type==='viewer.preference.updated')return;
     if (event.type === 'speech' && event.speech_event) {
       const speech=event.speech_event;
       if(speech.session_id!==this.state.snapshot?.session_id || speech.generation<this.speechGeneration)return;
@@ -160,6 +181,7 @@ export class MediaSession {
       return;
     }
     if (event.type === 'error') {
+      if(event.code?.startsWith('commerce') || event.code?.startsWith('localization')){clearTimeout(this.purchaseTimer);this.update({commerceError:event.message || 'Simulation unavailable',purchasePending:false});return;}
       // A viewer can leave while its offer/candidates are still in flight.
       if (event.code === 'target' && event.target_id) {
         this.closePeer(event.target_id);
@@ -181,9 +203,13 @@ export class MediaSession {
       const snapshot = event.snapshot;
       if(event.type==='registered'){
         this.peerId=event.peer_id!;this.capability=event.speech_capability || '';
-        if(this.role==='viewer')this.send({type:'speech.preference',speech_preference:{...this.preference,revision:++this.preference.revision}});
+        if(this.role==='viewer'){
+          this.send({type:'speech.preference',speech_preference:{...this.preference,revision:++this.preference.revision}});
+          this.localization(this.locale.currency,this.locale.display_language);
+        }
       }
       if(this.role==='seller' && snapshot.state==='live' && !this.liveAt)this.liveAt=performance.now();
+      if(snapshot.product_id!==this.state.snapshot?.product_id){this.purchaseId='';clearTimeout(this.purchaseTimer);this.update({purchase:null,purchasePending:false,commerceError:''});}
       this.update({ snapshot, status: snapshot.state, error: '' });
       if (snapshot.state === 'ended' || snapshot.state === 'stopping') {
         if (snapshot.state === 'ended') { this.stop(); this.update({status:'ended', snapshot}); }
@@ -284,12 +310,32 @@ export class MediaSession {
     this.speechSequence=-1;this.update({subtitle:'',transcript:''});
     this.send({type:'speech.preference',speech_preference:this.preference});
   }
+  localization(currency:ViewerPreference['currency'],language:ViewerPreference['display_language']) {
+    this.purchaseId='';clearTimeout(this.purchaseTimer);
+    this.locale={currency,display_language:language,revision:this.locale.revision+1};
+    this.update({purchase:null,commerceError:'',purchasePending:false});
+    if(this.peerId)this.send({type:'viewer.preference',viewer_preference:{viewer_id:this.peerId,language:this.preference.language,
+      subtitles_enabled:this.preference.enabled,...this.locale}});
+  }
+  purchase(quote:PriceQuote){
+    if(this.state.purchasePending)return;
+    if(this.socket?.readyState!==WebSocket.OPEN || this.state.snapshot?.state!=='live' || this.state.snapshot.product_id!==quote.product_id){
+      this.update({commerceError:'请先加入当前直播 / Join the active stream first'});return;
+    }
+    const request:SimulatedPurchaseRequest={request_id:crypto.randomUUID(),product_id:quote.product_id,quantity:quote.quantity,
+      currency:quote.target_currency,product_revision:quote.product_revision,rate_snapshot_id:quote.rate_snapshot_id};
+    this.purchaseId=request.request_id;
+    this.purchaseTimer=setTimeout(()=>this.update({purchasePending:false,commerceError:'未收到模拟确认，请检查连接 / Simulation confirmation not received; check connection'}),5000);
+    this.update({purchasePending:true,purchase:null,commerceError:''});
+    this.send({type:'commerce.purchase',purchase_request:request});
+  }
   toggle(kind: 'audio' | 'video') {
     this.state.local?.getTracks().filter(track => track.kind === kind).forEach(track => track.enabled = !track.enabled);
     this.update({local:this.state.local});
     if(kind==='audio' && this.aiEnabled)this.enableSpeech(true);
   }
   stop() {
+    this.purchaseId='';clearTimeout(this.purchaseTimer);
     this.aiEnabled=false;this.audio?.stop();this.audio=null;this.liveAt=0;this.speechGeneration=-1;this.speechSequence=-1;
     clearTimeout(this.subtitleTimer);
     this.desired = '';
@@ -301,7 +347,7 @@ export class MediaSession {
     this.closePeers();
     this.state.local?.getTracks().forEach(track => { track.onended = null; track.stop(); });
     this.state.remote?.getTracks().forEach(track => track.stop());
-    this.update({local:null, remote:null, connected:0, status:'ended', snapshot:null,speech:null,transcript:'',subtitle:'',speechLatency:null,speechError:''});
+    this.update({local:null, remote:null, connected:0, status:'ended', snapshot:null,speech:null,transcript:'',subtitle:'',speechLatency:null,speechError:'',purchase:null,purchases:[],purchasePending:false,commerceError:''});
   }
   end() { ++this.generation; this.stop(); }
   dispose() { this.disposed = true; this.end(); }

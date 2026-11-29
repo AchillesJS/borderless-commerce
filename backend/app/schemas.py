@@ -1,7 +1,8 @@
 """Canonical contracts. Export JSON Schema and generate TypeScript; do not duplicate manually."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Literal
+from decimal import Decimal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -142,11 +143,151 @@ class ProductDetail(ProductSummary):
     culture: CulturalKnowledge
 
 
+RetailCurrency = Literal["CNY", "USD", "RUB", "EUR", "JPY", "KWD"]
+
+
 class ViewerPreference(Contract):
     viewer_id: UUID
     language: str = Field(min_length=2, max_length=35)
-    currency: str = Field(pattern=r"^[A-Z]{3}$")
+    currency: RetailCurrency
     subtitles_enabled: bool
+    display_language: Literal["en", "zh-CN"] = "zh-CN"
+    revision: int = Field(default=0, ge=0, strict=True)
+
+
+class CurrencyMetadata(Contract):
+    code: RetailCurrency
+    exponent: int
+    source_title: str
+    source_reference: str
+    publication_date: date
+
+
+class ExchangeRate(Contract):
+    base_currency: RetailCurrency
+    quote_currency: RetailCurrency
+    rate: str = Field(pattern=r"^[0-9]{1,13}(\.[0-9]{1,18})?$", max_length=32)
+
+    @model_validator(mode="after")
+    def positive_rate(self):
+        if not Decimal("0.000000000001") <= Decimal(self.rate) <= Decimal("1000000000000"):
+            raise ValueError("Rate must be positive and within supported precision bounds")
+        if self.base_currency == self.quote_currency:
+            raise ValueError("Self rates are unnecessary and rejected")
+        return self
+
+
+class ExchangeRateSnapshot(Contract):
+    id: UUID
+    shared_base_currency: RetailCurrency
+    effective_at: datetime
+    retrieved_at: datetime
+    source_title: str = Field(min_length=1, max_length=300)
+    source_reference: str = Field(min_length=1, max_length=2000)
+    synthetic: bool = Field(strict=True)
+    verification_status: Literal["unverified", "verified", "rejected"] = "unverified"
+    verification_notes: str | None = Field(default=None, max_length=4000)
+    rates: list[ExchangeRate] = Field(min_length=1, max_length=32)
+
+    @model_validator(mode="after")
+    def consistent_snapshot(self):
+        if not self.source_title.strip() or not self.source_reference.strip():
+            raise ValueError("Rate source title and reference must not be blank")
+        for value in (self.effective_at, self.retrieved_at):
+            if value.tzinfo is None or value.utcoffset() is None:
+                raise ValueError("Rate dates must include timezone")
+        if self.effective_at > self.retrieved_at or self.retrieved_at > datetime.now(timezone.utc):
+            raise ValueError("Rate dates are inconsistent or in the future")
+        if self.verification_status == "verified" and not (
+            self.verification_notes and self.verification_notes.strip()
+        ):
+            raise ValueError("Verified snapshots require manual verification notes")
+        pairs = set()
+        for rate in self.rates:
+            pair = tuple(sorted((rate.base_currency, rate.quote_currency)))
+            if pair in pairs or self.shared_base_currency not in pair:
+                raise ValueError("Use unique pairs forming a star around the declared shared base")
+            pairs.add(pair)
+        return self
+
+
+class Money(Contract):
+    currency: str
+    minor_units: str = Field(pattern=r"^[0-9]+$")
+    exponent: int | None
+    formatted: str
+
+
+class RateUse(Contract):
+    snapshot_id: UUID
+    base_currency: RetailCurrency
+    quote_currency: RetailCurrency
+    rate: str
+    inverse: bool
+    effective_at: datetime
+    retrieved_at: datetime
+    source_title: str
+    source_reference: str
+    synthetic: bool
+    verification_status: Literal["unverified", "verified", "rejected"]
+
+
+class PriceQuote(Contract):
+    product_id: UUID
+    product_revision: str
+    quantity: int
+    target_currency: RetailCurrency
+    status: Literal[
+        "canonical", "estimated", "unknown_price", "unavailable_rate", "unsupported_currency"
+    ]
+    original_unit: Money | None
+    original_total: Money | None
+    estimated_unit: Money | None
+    estimated_total: Money | None
+    rate_snapshot_id: UUID | None
+    rates: list[RateUse]
+    stale: bool
+    synthetic_rate: bool
+    warning: str | None
+    rounding: Literal["ROUND_HALF_UP on target totals after canonical quantity multiplication"] = (
+        "ROUND_HALF_UP on target totals after canonical quantity multiplication"
+    )
+
+
+class LocalizedText(Contract):
+    text: str | None
+    requested_language: Literal["en", "zh-CN"]
+    used_language: str | None
+    fallback: bool
+
+
+class LocalizedProduct(Contract):
+    detail: ProductDetail
+    name: LocalizedText
+    description: LocalizedText
+    image_url: str | None
+    price: PriceQuote
+
+
+class SimulatedPurchaseRequest(Contract):
+    request_id: UUID
+    product_id: UUID
+    quantity: int = Field(ge=1, le=99, strict=True)
+    currency: RetailCurrency
+    product_revision: str = Field(pattern=r"^[a-f0-9]{64}$")
+    rate_snapshot_id: UUID | None
+
+
+class SimulatedPurchase(Contract):
+    request_id: UUID
+    session_id: UUID
+    viewer_id: UUID
+    product_id: UUID
+    quantity: int
+    created_at: datetime
+    simulation: Literal[True] = True
+    payment_occurred: Literal[False] = False
+    price: PriceQuote
 
 
 class StreamEvent(Contract):
@@ -314,6 +455,10 @@ class SignalEvent(Contract):
         "speech.control",
         "speech.preference",
         "speech",
+        "viewer.preference",
+        "viewer.preference.updated",
+        "commerce.purchase",
+        "commerce.receipt",
     ]
     peer_id: UUID | None = None
     session_id: UUID | None = None
@@ -328,6 +473,9 @@ class SignalEvent(Contract):
     speech_control: SpeechControl | None = None
     speech_preference: SubtitlePreference | None = None
     speech_event: SpeechEvent | None = None
+    viewer_preference: ViewerPreference | None = None
+    purchase_request: SimulatedPurchaseRequest | None = None
+    purchase_receipt: SimulatedPurchase | None = None
     code: str | None = Field(default=None, max_length=80)
     message: str | None = Field(default=None, max_length=500)
 
@@ -344,6 +492,10 @@ class SignalEvent(Contract):
             "speech.control": ("speech_control",),
             "speech.preference": ("speech_preference",),
             "speech": ("speech_event",),
+            "viewer.preference": ("viewer_preference",),
+            "viewer.preference.updated": ("viewer_preference",),
+            "commerce.purchase": ("purchase_request",),
+            "commerce.receipt": ("purchase_receipt",),
         }
         if any(getattr(self, field) is None for field in required.get(self.type, ())):
             raise ValueError("Missing fields for signaling event type")
@@ -379,3 +531,12 @@ class SharedContracts(Contract):
     speech_status: SpeechStatus
     speech_event: SpeechEvent
     audio_reply: AudioReply
+    currency_metadata: CurrencyMetadata
+    exchange_rate: ExchangeRate
+    exchange_rate_snapshot: ExchangeRateSnapshot
+    money: Money
+    rate_use: RateUse
+    price_quote: PriceQuote
+    localized_product: LocalizedProduct
+    simulated_purchase_request: SimulatedPurchaseRequest
+    simulated_purchase: SimulatedPurchase

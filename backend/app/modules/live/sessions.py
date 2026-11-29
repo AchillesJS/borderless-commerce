@@ -2,12 +2,21 @@
 
 import asyncio
 import secrets
+from collections import OrderedDict
+from datetime import datetime, timezone
 from dataclasses import dataclass, field
 from uuid import UUID, uuid4
 
 from fastapi import WebSocket, WebSocketDisconnect
 
-from app.schemas import SessionSnapshot, SignalEvent, SubtitlePreference
+from app.schemas import (
+    SessionSnapshot,
+    SignalEvent,
+    SubtitlePreference,
+    ViewerPreference,
+    SimulatedPurchase,
+)
+from app.localization.money import quote
 
 MAX_MESSAGE_BYTES = 131072  # 128 KiB JSON envelope; SDP <=96 KiB, ICE <=4 KiB
 MAX_SESSIONS = 16
@@ -22,6 +31,7 @@ class Peer:
     role: str
     speech_capability: str = field(default_factory=lambda: secrets.token_urlsafe(32), repr=False)
     subtitle: SubtitlePreference = field(default_factory=SubtitlePreference)
+    locale: ViewerPreference | None = None
 
 
 @dataclass
@@ -31,6 +41,7 @@ class Session:
     viewers: dict[UUID, Peer] = field(default_factory=dict)
     state: str = "starting"
     product_id: UUID | None = None
+    purchases: OrderedDict = field(default_factory=OrderedDict)
 
     def snapshot(self):
         return SessionSnapshot(
@@ -58,6 +69,7 @@ class Sessions:
     def __init__(self):
         self.speech = None
         self.database = None
+        self.rates = None
         self.sessions: dict[UUID, Session] = {}
         self.peers: dict[UUID, Peer] = {}
         self.lock = asyncio.Lock()
@@ -87,6 +99,9 @@ class Sessions:
                     raise SignalError("capacity", "Maximum three viewers per seller")
                 peer = Peer(event.peer_id, socket, session.id, "viewer")
                 session.viewers[peer.id] = peer
+            peer.locale = ViewerPreference(
+                viewer_id=peer.id, language="en", currency="CNY", subtitles_enabled=True
+            )
             self.peers[peer.id] = peer
             await send(
                 peer,
@@ -114,7 +129,76 @@ class Sessions:
                 or event.role is not None
             ):
                 raise SignalError("identity", "Sender/session identity is bound to the socket")
-            if event.type == "speech.control":
+            if event.type == "viewer.preference":
+                value = event.viewer_preference
+                if (
+                    peer.role != "viewer"
+                    or value.viewer_id != peer.id
+                    or value.revision <= peer.locale.revision
+                ):
+                    raise SignalError(
+                        "localization_preference", "Invalid viewer or stale preference revision"
+                    )
+                peer.locale = value.model_copy(
+                    update={
+                        "language": peer.subtitle.language,
+                        "subtitles_enabled": peer.subtitle.enabled,
+                    }
+                )
+                await send(
+                    peer,
+                    SignalEvent(type="viewer.preference.updated", viewer_preference=peer.locale),
+                )
+            elif event.type == "commerce.purchase":
+                if peer.role != "viewer" or session.state != "live":
+                    raise SignalError(
+                        "commerce_role", "Only connected viewers can simulate a purchase"
+                    )
+                request = event.purchase_request
+                if session.product_id != request.product_id:
+                    raise SignalError("commerce_product", "Product is not active in this session")
+                if request.currency != peer.locale.currency:
+                    raise SignalError(
+                        "commerce_preference",
+                        "Currency differs from viewer preference; refresh quote",
+                    )
+                existing = session.purchases.get(request.request_id)
+                if existing:
+                    fingerprint, receipt = existing
+                    if receipt.viewer_id != peer.id or fingerprint != request.model_dump_json():
+                        raise SignalError("commerce_duplicate", "Request ID already used")
+                    await send(peer, SignalEvent(type="commerce.receipt", purchase_receipt=receipt))
+                    return
+                if len(session.purchases) >= 50:
+                    raise SignalError("commerce_limit", "Session simulation limit reached (50)")
+                detail = await asyncio.to_thread(catalog.detail, request.product_id)
+                price = quote(detail.product, request.currency, request.quantity, self.rates.get())
+                if price.status in ("unknown_price", "unsupported_currency"):
+                    raise SignalError(
+                        "commerce_price", "Canonical price is unavailable for simulation"
+                    )
+                if (
+                    price.product_revision != request.product_revision
+                    or price.rate_snapshot_id != request.rate_snapshot_id
+                ):
+                    raise SignalError(
+                        "commerce_quote_changed", "Product or rate snapshot changed; refresh quote"
+                    )
+                receipt = SimulatedPurchase(
+                    request_id=request.request_id,
+                    session_id=session.id,
+                    viewer_id=peer.id,
+                    product_id=request.product_id,
+                    quantity=request.quantity,
+                    created_at=datetime.now(timezone.utc),
+                    price=price,
+                )
+                session.purchases[request.request_id] = (request.model_dump_json(), receipt)
+                await send(
+                    session.seller, SignalEvent(type="commerce.receipt", purchase_receipt=receipt)
+                )
+                await send(peer, SignalEvent(type="commerce.receipt", purchase_receipt=receipt))
+            elif event.type == "speech.control":
                 if peer.role != "seller":
                     raise SignalError("speech_role", "Only the seller controls speech ingestion")
                 await self.speech.control(session, event.speech_control)
@@ -122,6 +206,13 @@ class Sessions:
                 if peer.role != "viewer":
                     raise SignalError("speech_role", "Viewer preference requires viewer role")
                 await self.speech.preference(peer, event.speech_preference)
+                if peer.locale:
+                    peer.locale = peer.locale.model_copy(
+                        update={
+                            "language": peer.subtitle.language,
+                            "subtitles_enabled": peer.subtitle.enabled,
+                        }
+                    )
             elif event.type in ("offer", "answer", "ice"):
                 target = self.peers.get(event.target_id)
                 if not target or target.session_id != session.id or target.role == peer.role:
@@ -162,6 +253,7 @@ class Sessions:
     async def finish(self, session):
         if self.speech:
             await self.speech.end(session)
+        session.purchases.clear()
         # Remove authoritative registrations before notification awaits/cancellation.
         self.sessions.pop(session.id, None)
         peers = [session.seller, *session.viewers.values()]

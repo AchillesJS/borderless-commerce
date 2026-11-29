@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     db_path: Path = Path("data/borderless.sqlite3")
     allowed_origins: list[str] = ["http://127.0.0.1:5173", "http://localhost:5173"]
 
+    rate_snapshot_path: Path = BACKEND_ROOT / "data/exchange-rates.json"
+    product_assets_dir: Path = BACKEND_ROOT / "assets/products"
+
     speech_models_dir: Path = BACKEND_ROOT.parent / ".models"
     speech_threshold: float = Field(default=0.012, gt=0, le=0.3)
     speech_silence_ms: int = Field(default=600, ge=200, le=1500)

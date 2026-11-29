@@ -210,6 +210,185 @@
       "title": "CulturalKnowledge",
       "type": "object"
     },
+    "CurrencyMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "CNY",
+            "USD",
+            "RUB",
+            "EUR",
+            "JPY",
+            "KWD"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "exponent": {
+          "title": "Exponent",
+          "type": "integer"
+        },
+        "publication_date": {
+          "format": "date",
+          "title": "Publication Date",
+          "type": "string"
+        },
+        "source_reference": {
+          "title": "Source Reference",
+          "type": "string"
+        },
+        "source_title": {
+          "title": "Source Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "exponent",
+        "source_title",
+        "source_reference",
+        "publication_date"
+      ],
+      "title": "CurrencyMetadata",
+      "type": "object"
+    },
+    "ExchangeRate": {
+      "additionalProperties": false,
+      "properties": {
+        "base_currency": {
+          "enum": [
+            "CNY",
+            "USD",
+            "RUB",
+            "EUR",
+            "JPY",
+            "KWD"
+          ],
+          "title": "Base Currency",
+          "type": "string"
+        },
+        "quote_currency": {
+          "enum": [
+            "CNY",
+            "USD",
+            "RUB",
+            "EUR",
+            "JPY",
+            "KWD"
+          ],
+          "title": "Quote Currency",
+          "type": "string"
+        },
+        "rate": {
+          "maxLength": 32,
+          "pattern": "^[0-9]{1,13}(\\.[0-9]{1,18})?$",
+          "title": "Rate",
+          "type": "string"
+        }
+      },
+      "required": [
+        "base_currency",
+        "quote_currency",
+        "rate"
+      ],
+      "title": "ExchangeRate",
+      "type": "object"
+    },
+    "ExchangeRateSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "effective_at": {
+          "format": "date-time",
+          "title": "Effective At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "rates": {
+          "items": {
+            "$ref": "#/$defs/ExchangeRate"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Rates",
+          "type": "array"
+        },
+        "retrieved_at": {
+          "format": "date-time",
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "shared_base_currency": {
+          "enum": [
+            "CNY",
+            "USD",
+            "RUB",
+            "EUR",
+            "JPY",
+            "KWD"
+          ],
+          "title": "Shared Base Currency",
+          "type": "string"
+        },
+        "source_reference": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Source Reference",
+          "type": "string"
+        },
+        "source_title": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Source Title",
+          "type": "string"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "verification_notes": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verification Notes"
+        },
+        "verification_status": {
+          "default": "unverified",
+          "enum": [
+            "unverified",
+            "verified",
+            "rejected"
+          ],
+          "title": "Verification Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "shared_base_currency",
+        "effective_at",
+        "retrieved_at",
+        "source_title",
+        "source_reference",
+        "synthetic",
+        "verification_status",
+        "verification_notes",
+        "rates"
+      ],
+      "title": "ExchangeRateSnapshot",
+      "type": "object"
+    },
     "Health": {
       "additionalProperties": false,
       "properties": {
@@ -309,6 +488,271 @@
         "ids"
       ],
       "title": "ImportResult",
+      "type": "object"
+    },
+    "LocalizedProduct": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "$ref": "#/$defs/LocalizedText"
+        },
+        "detail": {
+          "$ref": "#/$defs/ProductDetail"
+        },
+        "image_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Image Url"
+        },
+        "name": {
+          "$ref": "#/$defs/LocalizedText"
+        },
+        "price": {
+          "$ref": "#/$defs/PriceQuote"
+        }
+      },
+      "required": [
+        "detail",
+        "name",
+        "description",
+        "image_url",
+        "price"
+      ],
+      "title": "LocalizedProduct",
+      "type": "object"
+    },
+    "LocalizedText": {
+      "additionalProperties": false,
+      "properties": {
+        "fallback": {
+          "title": "Fallback",
+          "type": "boolean"
+        },
+        "requested_language": {
+          "enum": [
+            "en",
+            "zh-CN"
+          ],
+          "title": "Requested Language",
+          "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Text"
+        },
+        "used_language": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Used Language"
+        }
+      },
+      "required": [
+        "text",
+        "requested_language",
+        "used_language",
+        "fallback"
+      ],
+      "title": "LocalizedText",
+      "type": "object"
+    },
+    "Money": {
+      "additionalProperties": false,
+      "properties": {
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "exponent": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Exponent"
+        },
+        "formatted": {
+          "title": "Formatted",
+          "type": "string"
+        },
+        "minor_units": {
+          "pattern": "^[0-9]+$",
+          "title": "Minor Units",
+          "type": "string"
+        }
+      },
+      "required": [
+        "currency",
+        "minor_units",
+        "exponent",
+        "formatted"
+      ],
+      "title": "Money",
+      "type": "object"
+    },
+    "PriceQuote": {
+      "additionalProperties": false,
+      "properties": {
+        "estimated_total": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estimated_unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "original_total": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "original_unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "product_id": {
+          "format": "uuid",
+          "title": "Product Id",
+          "type": "string"
+        },
+        "product_revision": {
+          "title": "Product Revision",
+          "type": "string"
+        },
+        "quantity": {
+          "title": "Quantity",
+          "type": "integer"
+        },
+        "rate_snapshot_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rate Snapshot Id"
+        },
+        "rates": {
+          "items": {
+            "$ref": "#/$defs/RateUse"
+          },
+          "title": "Rates",
+          "type": "array"
+        },
+        "rounding": {
+          "const": "ROUND_HALF_UP on target totals after canonical quantity multiplication",
+          "default": "ROUND_HALF_UP on target totals after canonical quantity multiplication",
+          "title": "Rounding",
+          "type": "string"
+        },
+        "stale": {
+          "title": "Stale",
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "canonical",
+            "estimated",
+            "unknown_price",
+            "unavailable_rate",
+            "unsupported_currency"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "synthetic_rate": {
+          "title": "Synthetic Rate",
+          "type": "boolean"
+        },
+        "target_currency": {
+          "enum": [
+            "CNY",
+            "USD",
+            "RUB",
+            "EUR",
+            "JPY",
+            "KWD"
+          ],
+          "title": "Target Currency",
+          "type": "string"
+        },
+        "warning": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Warning"
+        }
+      },
+      "required": [
+        "product_id",
+        "product_revision",
+        "quantity",
+        "target_currency",
+        "status",
+        "original_unit",
+        "original_total",
+        "estimated_unit",
+        "estimated_total",
+        "rate_snapshot_id",
+        "rates",
+        "stale",
+        "synthetic_rate",
+        "warning",
+        "rounding"
+      ],
+      "title": "PriceQuote",
       "type": "object"
     },
     "Product": {
@@ -769,6 +1213,94 @@
       "title": "ProductSummary",
       "type": "object"
     },
+    "RateUse": {
+      "additionalProperties": false,
+      "properties": {
+        "base_currency": {
+          "enum": [
+            "CNY",
+            "USD",
+            "RUB",
+            "EUR",
+            "JPY",
+            "KWD"
+          ],
+          "title": "Base Currency",
+          "type": "string"
+        },
+        "effective_at": {
+          "format": "date-time",
+          "title": "Effective At",
+          "type": "string"
+        },
+        "inverse": {
+          "title": "Inverse",
+          "type": "boolean"
+        },
+        "quote_currency": {
+          "enum": [
+            "CNY",
+            "USD",
+            "RUB",
+            "EUR",
+            "JPY",
+            "KWD"
+          ],
+          "title": "Quote Currency",
+          "type": "string"
+        },
+        "rate": {
+          "title": "Rate",
+          "type": "string"
+        },
+        "retrieved_at": {
+          "format": "date-time",
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "format": "uuid",
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "source_reference": {
+          "title": "Source Reference",
+          "type": "string"
+        },
+        "source_title": {
+          "title": "Source Title",
+          "type": "string"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "verification_status": {
+          "enum": [
+            "unverified",
+            "verified",
+            "rejected"
+          ],
+          "title": "Verification Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "snapshot_id",
+        "base_currency",
+        "quote_currency",
+        "rate",
+        "inverse",
+        "effective_at",
+        "retrieved_at",
+        "source_title",
+        "source_reference",
+        "synthetic",
+        "verification_status"
+      ],
+      "title": "RateUse",
+      "type": "object"
+    },
     "Review": {
       "additionalProperties": false,
       "properties": {
@@ -967,6 +1499,28 @@
           "default": null,
           "title": "Product Id"
         },
+        "purchase_receipt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SimulatedPurchase"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "purchase_request": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SimulatedPurchaseRequest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "role": {
           "anyOf": [
             {
@@ -1108,7 +1662,11 @@
             "error",
             "speech.control",
             "speech.preference",
-            "speech"
+            "speech",
+            "viewer.preference",
+            "viewer.preference.updated",
+            "commerce.purchase",
+            "commerce.receipt"
           ],
           "title": "Type",
           "type": "string"
@@ -1118,6 +1676,17 @@
           "default": 1,
           "title": "Version",
           "type": "integer"
+        },
+        "viewer_preference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ViewerPreference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -1136,10 +1705,135 @@
         "speech_control",
         "speech_preference",
         "speech_event",
+        "viewer_preference",
+        "purchase_request",
+        "purchase_receipt",
         "code",
         "message"
       ],
       "title": "SignalEvent",
+      "type": "object"
+    },
+    "SimulatedPurchase": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "payment_occurred": {
+          "const": false,
+          "default": false,
+          "title": "Payment Occurred",
+          "type": "boolean"
+        },
+        "price": {
+          "$ref": "#/$defs/PriceQuote"
+        },
+        "product_id": {
+          "format": "uuid",
+          "title": "Product Id",
+          "type": "string"
+        },
+        "quantity": {
+          "title": "Quantity",
+          "type": "integer"
+        },
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "simulation": {
+          "const": true,
+          "default": true,
+          "title": "Simulation",
+          "type": "boolean"
+        },
+        "viewer_id": {
+          "format": "uuid",
+          "title": "Viewer Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "session_id",
+        "viewer_id",
+        "product_id",
+        "quantity",
+        "created_at",
+        "simulation",
+        "payment_occurred",
+        "price"
+      ],
+      "title": "SimulatedPurchase",
+      "type": "object"
+    },
+    "SimulatedPurchaseRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "currency": {
+          "enum": [
+            "CNY",
+            "USD",
+            "RUB",
+            "EUR",
+            "JPY",
+            "KWD"
+          ],
+          "title": "Currency",
+          "type": "string"
+        },
+        "product_id": {
+          "format": "uuid",
+          "title": "Product Id",
+          "type": "string"
+        },
+        "product_revision": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Product Revision",
+          "type": "string"
+        },
+        "quantity": {
+          "maximum": 99,
+          "minimum": 1,
+          "title": "Quantity",
+          "type": "integer"
+        },
+        "rate_snapshot_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rate Snapshot Id"
+        },
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "product_id",
+        "quantity",
+        "currency",
+        "product_revision",
+        "rate_snapshot_id"
+      ],
+      "title": "SimulatedPurchaseRequest",
       "type": "object"
     },
     "SpeechBind": {
@@ -1615,8 +2309,24 @@
       "additionalProperties": false,
       "properties": {
         "currency": {
-          "pattern": "^[A-Z]{3}$",
+          "enum": [
+            "CNY",
+            "USD",
+            "RUB",
+            "EUR",
+            "JPY",
+            "KWD"
+          ],
           "title": "Currency",
+          "type": "string"
+        },
+        "display_language": {
+          "default": "zh-CN",
+          "enum": [
+            "en",
+            "zh-CN"
+          ],
+          "title": "Display Language",
           "type": "string"
         },
         "language": {
@@ -1624,6 +2334,12 @@
           "minLength": 2,
           "title": "Language",
           "type": "string"
+        },
+        "revision": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Revision",
+          "type": "integer"
         },
         "subtitles_enabled": {
           "title": "Subtitles Enabled",
@@ -1639,7 +2355,9 @@
         "viewer_id",
         "language",
         "currency",
-        "subtitles_enabled"
+        "subtitles_enabled",
+        "display_language",
+        "revision"
       ],
       "title": "ViewerPreference",
       "type": "object"
@@ -1659,14 +2377,32 @@
     "culture": {
       "$ref": "#/$defs/CulturalKnowledge"
     },
+    "currency_metadata": {
+      "$ref": "#/$defs/CurrencyMetadata"
+    },
     "evidence": {
       "$ref": "#/$defs/ProductEvidence"
+    },
+    "exchange_rate": {
+      "$ref": "#/$defs/ExchangeRate"
+    },
+    "exchange_rate_snapshot": {
+      "$ref": "#/$defs/ExchangeRateSnapshot"
     },
     "health": {
       "$ref": "#/$defs/Health"
     },
     "import_result": {
       "$ref": "#/$defs/ImportResult"
+    },
+    "localized_product": {
+      "$ref": "#/$defs/LocalizedProduct"
+    },
+    "money": {
+      "$ref": "#/$defs/Money"
+    },
+    "price_quote": {
+      "$ref": "#/$defs/PriceQuote"
     },
     "product": {
       "$ref": "#/$defs/Product"
@@ -1677,6 +2413,9 @@
     "product_summary": {
       "$ref": "#/$defs/ProductSummary"
     },
+    "rate_use": {
+      "$ref": "#/$defs/RateUse"
+    },
     "review": {
       "$ref": "#/$defs/Review"
     },
@@ -1685,6 +2424,12 @@
     },
     "signal_event": {
       "$ref": "#/$defs/SignalEvent"
+    },
+    "simulated_purchase": {
+      "$ref": "#/$defs/SimulatedPurchase"
+    },
+    "simulated_purchase_request": {
+      "$ref": "#/$defs/SimulatedPurchaseRequest"
     },
     "speech_bind": {
       "$ref": "#/$defs/SpeechBind"
@@ -1736,7 +2481,16 @@
     "translation_segment",
     "speech_status",
     "speech_event",
-    "audio_reply"
+    "audio_reply",
+    "currency_metadata",
+    "exchange_rate",
+    "exchange_rate_snapshot",
+    "money",
+    "rate_use",
+    "price_quote",
+    "localized_product",
+    "simulated_purchase_request",
+    "simulated_purchase"
   ],
   "title": "SharedContracts",
   "type": "object"

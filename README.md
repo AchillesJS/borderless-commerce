@@ -1,10 +1,10 @@
 # Borderless Commerce · 无界商贸
 
-TASK-004 adds explicitly enabled local English speech recognition and English/Simplified Chinese subtitles to the accepted WebRTC, product/evidence and foundation layers. This standalone modular monolith has no private-project dependencies. Intelligence, Studio, Live and Copilot remain accessible. Only the speech/translation AI path is implemented; other AI modules remain deferred. The database is empty by default, with no market data or automatic fixture loading.
+TASK-005 adds independent viewer currency/display-language preferences, exact evidence-backed price estimates and explicitly simulated purchases to the accepted WebRTC, local English/Chinese subtitles and canonical catalog layers. This standalone modular monolith has no private-project dependencies. Intelligence, Studio, Live and Copilot remain accessible. Only the speech/translation AI path is implemented; other AI modules remain deferred. The database is empty by default, with no market data or automatic fixture loading.
 
 ## Requirements
 
-- macOS Apple Silicon supported; verified versions and results are in [the TASK-004 implementation report](docs/task004-implementation-report.md).
+- macOS Apple Silicon supported; verified versions and results are in [the TASK-005 implementation report](docs/task005-implementation-report.md).
 - Python **3.12** and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 - Node.js **22.12+** (Node 24 recommended) and **pnpm 11.25.0**. Install Node and pnpm using their official installers, or use Corepack where available: `corepack enable && corepack prepare pnpm@11.25.0 --activate`.
 - Internet for initial dependency/browser/model downloads. Base catalog/media needs no model; AI subtitles use explicitly installed local weights, with no paid service or API key.
@@ -128,6 +128,30 @@ SPEECH_REAL=1 SPEECH_FAILURE=1 HF_HUB_OFFLINE=1 PLAYWRIGHT_CHANNEL=chrome pnpm t
 
 The generator uses installed macOS Samantha/ffmpeg only to create an explicitly synthetic test fixture outside Git. Other environments can supply a licensed fixture via `SPEECH_FIXTURE`. Default tests use deterministic fake providers only for protocol tests and skip genuine inference unless opted in. [TASK-004 report](docs/task004-implementation-report.md) separates these results and records measured latency/quality/resource limits.
 
+## Localized commercial demonstration (TASK-005)
+
+Use the same startup commands above, with the optional `speech` extra for AI subtitles. No new dependency or SQLite migration is required. Rates start empty and are never invented or fetched at application startup. The default snapshot file is `backend/data/exchange-rates.json`; imports replace it atomically and survive restart. Custom `BC_RATE_SNAPSHOT_PATH` and `BC_PRODUCT_ASSETS_DIR` should be absolute paths.
+
+1. Import factual products using the catalog workflow below; manually entered localizations retain provenance and compliance defaults.
+2. Explicitly prepare a dated official reference-rate snapshot. This command needs network **only during preparation** and writes a reviewable file, not normal application data:
+
+   ```sh
+   uv run --project backend python scripts/prepare_cbr_snapshot.py --output /private/tmp/borderless-rates.json
+   ```
+
+3. Inspect the effective date, [official CBR table](https://www.cbr.ru/eng/currency_base/daily/), source reference, rates and nominal quantities. The file starts **unverified**; conversion requires manual verification notes and `verification_status: "verified"`. After review, either edit those fields or rerun preparation with the inspected XML via `--input` and your actual `--verification-notes`. Do not mark unknown data verified. Import the reviewed snapshot into the running local app:
+
+   ```sh
+   curl --fail-with-body -H 'Content-Type: application/json' --data-binary @/private/tmp/borderless-rates.json http://127.0.0.1:8000/api/imports/exchange-rates
+   ```
+
+4. Start Studio, select the canonical product and join two independent viewers. Each viewer independently selects **Display language**, **Display currency**, **Subtitle language** and subtitle visibility. Display languages are Chinese/English; currencies are CNY/USD/RUB/EUR/JPY/KWD. A listed currency can have an unavailable rate (the verified CBR snapshot has no KWD quote).
+5. Compare original and estimated prices, effective date/source and stale/synthetic labels. Estimates use exact arithmetic; totals multiply canonical unit price × quantity before rounding once. Missing localizations fall back visibly to original text. Missing rates do not become zero. A snapshot older than 72 hours is warned, never called real-time.
+6. Choose quantity 1–99 and click **Simulate purchase**. Only the buyer and seller receive the scoped confirmation: **NO PAYMENT / no real sale**. There is no buyer information form or payment integration. An unknown canonical price disables the action. A changed product/rate quote is rejected; change currency/quantity or reload the card before retrying.
+7. Switch products during live speech. Cards/prices update while the same media tracks and inference pipeline continue. End releases the accepted media/speech resources and clears the ephemeral simulation ledger.
+
+[Localization guide](docs/localization.md) specifies import format, supported routes/exponents/rounding, image placement, stale policy and simulation limits. Its genuine-source probe is separate from automated synthetic-rate/product tests. Do not import automated-test fixtures into normal application data. Currency estimates establish neither final checkout price, shipping/taxes, tariff eligibility nor settlement. Optional chat, Russian subtitles and prize draws remain deferred.
+
 ## Product data and imports
 
 See [the data/API guide](docs/product-data.md) for complete fields, relationships, import formats and HTTP errors. API docs at `/docs` expose the canonical request models.
@@ -142,7 +166,7 @@ Imports are atomic and insert-only. Duplicate IDs return 409 with no batch chang
 
 Existing TASK-001 databases upgrade automatically on startup without rewriting product documents. Stop the old server and make a private local backup of the database before upgrading; never commit it. Do not run old TASK-001 code against a v2 database. No downgrade is provided. Keep originals/provenance; legacy `verified_facts` are retained without automatic verification.
 
-Synthetic fixtures under `backend/tests/fixtures/` are **automated-test inputs only**. They are never loaded into the normal app. No actual product facts, prices, reviews, tariff decisions or organizer approvals are supplied by this repository. The catalog displays prices in integer minor units with currency, without conversion or assumptions about decimal places.
+Synthetic fixtures under `backend/tests/fixtures/` are **automated-test inputs only**. They are never loaded into the normal app. No actual product facts, prices, reviews, tariff decisions or organizer approvals are supplied by this repository. The catalog preserves canonical prices in integer minor units. Live product cards additionally format supported retail currencies and show separately labeled estimates; unknown prices remain unknown.
 
 ## Shared contracts
 
@@ -155,19 +179,20 @@ pnpm contracts
 pnpm contracts:check
 ```
 
-Contracts cover products, evidence, cultural knowledge, compliance, reviews, catalog responses, viewer preferences, stream events, imports, and health. Prices use integer minor units or explicit null; `synthetic` labeling is required on products, evidence, and reviews. Product currency codes are validated against a bundled ISO 4217 snapshot; language tags are preserved without translation. JSON Schema/TypeScript describe populated API outputs (serialization mode), while FastAPI OpenAPI documents request defaults and validation. Pydantic validates incoming data; TypeScript supplies compile-time types.
+Contracts cover products, evidence, cultural knowledge, compliance, reviews, catalog responses, viewer preferences, stream events, imports, exchange-rate snapshots, exact monetary quotes, simulated purchase receipts, and health. Prices use integer minor units or explicit null; `synthetic` labeling is required on products, evidence, and reviews. Product currency codes are validated against a bundled ISO 4217 snapshot; language tags are preserved without translation. JSON Schema/TypeScript describe populated API outputs (serialization mode), while FastAPI OpenAPI documents request defaults and validation. Pydantic validates incoming data; TypeScript supplies compile-time types.
 
 ## Structure and scope
 
 - `backend/app/modules/`: Intelligence, Studio, Live, Copilot boundaries in one FastAPI process.
+- `backend/app/localization/`: explicit local rate registry, exact monetary conversion and localized product projections; no runtime rate network request.
 - `backend/app/catalog/`: shared product repository, atomic imports, and REST endpoints used across module boundaries.
 - `backend/app/database.py`: SQLite bootstrap, transactions, and non-destructive v1→v2 upgrade. Product, evidence, culture, compliance and review persistence; no ORM.
 - `frontend/src/modules/`: four independent route screens with a shared application shell.
 - `contracts/`: generated language-neutral schema and frontend types.
 - `backend/tests/`, `frontend/tests/`: backend integration and browser acceptance coverage.
-- [Architecture](docs/architecture.md), [contest and technical risks](docs/risks.md), [TASK-004 verification report](docs/task004-implementation-report.md), [speech guide](docs/speech-translation.md), [TASK-003 report](docs/task003-implementation-report.md), [TASK-002 report](docs/task002-implementation-report.md), [media/signaling guide](docs/media-signaling.md), [data/API guide](docs/product-data.md), [historical TASK-001 report](docs/implementation-report.md).
+- [TASK-005 report](docs/task005-implementation-report.md), [localization guide](docs/localization.md), [Architecture](docs/architecture.md), [contest and technical risks](docs/risks.md), [TASK-004 verification report](docs/task004-implementation-report.md), [speech guide](docs/speech-translation.md), [TASK-003 report](docs/task003-implementation-report.md), [TASK-002 report](docs/task002-implementation-report.md), [media/signaling guide](docs/media-signaling.md), [data/API guide](docs/product-data.md), [historical TASK-001 report](docs/implementation-report.md).
 
-No TTS, AI dubbing, currency conversion, fabricated research, authentication, media server, market inference, Copilot or external publishing is included. The UI is Chinese-first with English labels to support preparation; a Chinese presentation and organizer approval still require separate work.
+No TTS, AI dubbing, fabricated research, real payments, authentication, media server, market inference, Copilot or external publishing is included. The UI is Chinese-first with English labels to support preparation; a Chinese presentation and organizer approval still require separate work.
 
 ## Troubleshooting
 
