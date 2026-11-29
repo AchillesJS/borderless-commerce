@@ -1,0 +1,243 @@
+{
+  "$defs": {
+    "Health": {
+      "additionalProperties": false,
+      "properties": {
+        "database": {
+          "const": "ok",
+          "title": "Database",
+          "type": "string"
+        },
+        "status": {
+          "const": "ok",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "database"
+      ],
+      "title": "Health",
+      "type": "object"
+    },
+    "Product": {
+      "additionalProperties": false,
+      "properties": {
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 5000,
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence_sources": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Sources",
+          "type": "array"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "price_minor": {
+          "minimum": 0,
+          "title": "Price Minor",
+          "type": "integer"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "verified_facts": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Verified Facts",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "price_minor",
+        "currency",
+        "verified_facts",
+        "evidence_sources",
+        "synthetic"
+      ],
+      "title": "Product",
+      "type": "object"
+    },
+    "Review": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "language": {
+          "maxLength": 35,
+          "minLength": 2,
+          "title": "Language",
+          "type": "string"
+        },
+        "product_id": {
+          "format": "uuid",
+          "title": "Product Id",
+          "type": "string"
+        },
+        "rating": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Rating",
+          "type": "integer"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "text": {
+          "maxLength": 10000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "product_id",
+        "text",
+        "language",
+        "rating",
+        "source",
+        "synthetic"
+      ],
+      "title": "Review",
+      "type": "object"
+    },
+    "StreamEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 500,
+          "title": "Message",
+          "type": "string"
+        },
+        "occurred_at": {
+          "format": "date-time",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "connection.ready",
+            "ping",
+            "pong",
+            "error"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "default": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "occurred_at",
+        "message"
+      ],
+      "title": "StreamEvent",
+      "type": "object"
+    },
+    "ViewerPreference": {
+      "additionalProperties": false,
+      "properties": {
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "language": {
+          "maxLength": 35,
+          "minLength": 2,
+          "title": "Language",
+          "type": "string"
+        },
+        "subtitles_enabled": {
+          "title": "Subtitles Enabled",
+          "type": "boolean"
+        },
+        "viewer_id": {
+          "format": "uuid",
+          "title": "Viewer Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "viewer_id",
+        "language",
+        "currency",
+        "subtitles_enabled"
+      ],
+      "title": "ViewerPreference",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "health": {
+      "$ref": "#/$defs/Health"
+    },
+    "product": {
+      "$ref": "#/$defs/Product"
+    },
+    "review": {
+      "$ref": "#/$defs/Review"
+    },
+    "stream_event": {
+      "$ref": "#/$defs/StreamEvent"
+    },
+    "viewer_preference": {
+      "$ref": "#/$defs/ViewerPreference"
+    }
+  },
+  "required": [
+    "product",
+    "review",
+    "viewer_preference",
+    "stream_event",
+    "health"
+  ],
+  "title": "SharedContracts",
+  "type": "object"
+}
