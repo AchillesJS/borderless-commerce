@@ -1,0 +1,29 @@
+{
+  "document_type": "category_level_research_metadata_not_an_api_payload",
+  "dataset_id": "002d418c-7fab-5bf5-aa49-643df33b6f4a",
+  "category": "roasted coffee",
+  "research_source_platform": "JD",
+  "candidate_context_external_reference": "BC-ETH-COFFEE-001",
+  "scope": "comparable products, not the exact candidate SKU",
+  "representative_market_sample": false,
+  "reported_comparable_reviews_analyzed": 15,
+  "reported_count_verification": "unverified; supplied preliminary record only",
+  "original_review_records_received": 0,
+  "review_records": [],
+  "analysis_results_received": null,
+  "analysis_method": null,
+  "comparable_product_identities": null,
+  "comparability_criteria": null,
+  "collection_window": null,
+  "source_urls": [],
+  "provenance_reference": "product-packages/BC-ETH-COFFEE-001/source/preliminary-record.md#review-scope",
+  "exact_product_review_assignment_permitted": false,
+  "can_reproduce_prior_analysis": false,
+  "current_api_import_supported": false,
+  "limitations": [
+    "No underlying comparable-review text or source records were supplied.",
+    "Do not synthesize 15 rows, assign candidate product_id, or re-label category observations as exact-product feedback.",
+    "No findings, counts by topic, percentages or market demand can be reconstructed from the reported total alone.",
+    "The existing canonical Review/Intelligence workflow is product-scoped; this category package remains outside it."
+  ]
+}

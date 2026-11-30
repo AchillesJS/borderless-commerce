@@ -1,0 +1,109 @@
+{
+  "document_type": "content_planning_metadata_not_an_api_payload",
+  "external_reference": "BC-ETH-COFFEE-001",
+  "product_id": "6874fa3d-4a83-5c04-99b5-76433e885175",
+  "implementation_status": "content slots only; no application feature or renderer added",
+  "source_policy": "No factual/cultural narration or imagery has been supplied or independently verified. Claims in context are not approved story content.",
+  "slots": [
+    {
+      "slot_id": "geography",
+      "title": {
+        "zh-CN": "地理",
+        "en": "Geography"
+      },
+      "status": "blocked_pending_sources",
+      "publishable": false,
+      "supplied_claims_only": {
+        "claimed_country": "Ethiopia",
+        "claimed_region": "Yirgacheffe"
+      },
+      "verification_status": "unverified",
+      "narration": {
+        "zh-CN": null,
+        "en": null
+      },
+      "on_screen_text": null,
+      "media_assets": [],
+      "verified_evidence_ids": [],
+      "missing_source_materials": [
+        "Verified geographic reference and product/batch origin linkage",
+        "Licensed map or approved local asset"
+      ]
+    },
+    {
+      "slot_id": "origin",
+      "title": {
+        "zh-CN": "产地溯源",
+        "en": "Product origin"
+      },
+      "status": "blocked_pending_sources",
+      "publishable": false,
+      "supplied_claims_only": {
+        "claimed_country": "Ethiopia",
+        "claimed_region": "Yirgacheffe",
+        "reported_brand_company": "Fresh Agro Industry PLC"
+      },
+      "verification_status": "unverified",
+      "narration": {
+        "zh-CN": null,
+        "en": null
+      },
+      "on_screen_text": null,
+      "media_assets": [],
+      "verified_evidence_ids": [],
+      "missing_source_materials": [
+        "Traceable producer/farm/lot and batch-specific origin documents",
+        "Permission-cleared origin images/video"
+      ]
+    },
+    {
+      "slot_id": "production",
+      "title": {
+        "zh-CN": "生产过程",
+        "en": "Production"
+      },
+      "status": "blocked_pending_sources",
+      "publishable": false,
+      "supplied_claims_only": {
+        "claimed_species": "Arabica",
+        "claimed_roast": "medium",
+        "reported_form": "ground",
+        "reported_net_weight": "250 g"
+      },
+      "verification_status": "unverified",
+      "narration": {
+        "zh-CN": null,
+        "en": null
+      },
+      "on_screen_text": null,
+      "media_assets": [],
+      "verified_evidence_ids": [],
+      "missing_source_materials": [
+        "Actual manufacturer and processing/roasting/grinding/packing evidence for this SKU",
+        "Permission-cleared production media"
+      ]
+    },
+    {
+      "slot_id": "culture",
+      "title": {
+        "zh-CN": "文化背景",
+        "en": "Culture"
+      },
+      "status": "blocked_pending_sources",
+      "publishable": false,
+      "supplied_claims_only": {},
+      "verification_status": "unverified",
+      "narration": {
+        "zh-CN": null,
+        "en": null
+      },
+      "on_screen_text": null,
+      "media_assets": [],
+      "verified_evidence_ids": [],
+      "missing_source_materials": [
+        "Sourced authentic cultural context and its relevance to this product",
+        "Attribution/permission for narrative and media"
+      ]
+    }
+  ]
+}

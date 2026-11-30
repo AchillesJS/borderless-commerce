@@ -1,0 +1,43 @@
+[
+  {
+    "id": "6874fa3d-4a83-5c04-99b5-76433e885175",
+    "name": "Yirgacheffe Arabica Ground Coffee",
+    "description": "Preliminary competition candidate / 待核实参赛候选商品。Supplied descriptive claims and JD reference-price observation remain unverified; organizer approval and eligibility are unknown.",
+    "localized_names": {
+      "en": "Yirgacheffe Arabica Ground Coffee",
+      "zh-CN": "耶加雪菲阿拉比卡咖啡粉"
+    },
+    "localized_descriptions": {},
+    "country_of_origin": null,
+    "region_of_origin": null,
+    "category": "roasted coffee",
+    "manufacturer": null,
+    "brand": "WILD Coffee",
+    "packaging": null,
+    "quantity": "250 g (reported net weight; unverified / 报告净重，未核实)",
+    "price_minor": 14871,
+    "currency": "CNY",
+    "characteristics": {
+      "external_reference": "BC-ETH-COFFEE-001",
+      "record_status": "Preliminary user-supplied research; descriptive claims unverified / 初步资料，商品描述未核实",
+      "claimed_country_of_origin": "Ethiopia (unverified / 未核实)",
+      "claimed_region_of_origin": "Yirgacheffe (unverified / 未核实)",
+      "reported_brand_company": "Fresh Agro Industry PLC (unverified brand-company attribution; manufacturer unknown / 品牌公司归属未核实，制造商未知)",
+      "claimed_species": "Arabica (unverified / 未核实)",
+      "claimed_roast": "medium (unverified / 未核实)",
+      "reported_form": "ground (unverified / 未核实)",
+      "reported_net_weight": "250 g (unverified / 未核实)",
+      "claimed_shelf_life": "24 months (unverified; storage conditions, manufacture and expiry dates unknown / 未核实，储存条件及生产到期日期未知)",
+      "reference_price_context": "CNY 148.71; observation 2026-11-30; reported JD listing screenshot not supplied; not a verified current offer / 参考价，截图待补，非已核实当前报价",
+      "promotion_context": "Separate reported promotion: CNY 137.31, new customers only; dates/additional conditions unverified; not the canonical price / 新客促销单独保存，不替代参考价",
+      "candidate_hs_code": "09012100 (proposal only; classification unverified / 候选编码，归类未核实)",
+      "preferential_tariff_claim": "Potentially 0%, subject to applicable conditions; applicability and batch eligibility unknown / 可能为0%，适用条件及批次资格未知"
+    },
+    "usage_instructions": {},
+    "media_assets": [],
+    "evidence_ids": [],
+    "verified_facts": {},
+    "evidence_sources": [],
+    "synthetic": false
+  }
+]

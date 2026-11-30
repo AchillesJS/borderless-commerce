@@ -1,0 +1,74 @@
+{
+  "package_id": "DATA-001",
+  "external_reference": "BC-ETH-COFFEE-001",
+  "product_id": "6874fa3d-4a83-5c04-99b5-76433e885175",
+  "status": "draft_awaiting_explicit_approval",
+  "approved_for_normal_database_import": false,
+  "source_materials_complete": false,
+  "application_baseline_inspected": "58a0ca2",
+  "uuid_namespace": "94c65938-a6b9-46d2-982b-c3d3322d7faa",
+  "uuid_derivation": "UUIDv5(uuid_namespace, external_reference); evidence uses external_reference + \":evidence:\" + stable topic key",
+  "canonical_contract_source": "backend/app/schemas.py",
+  "external_reference_storage": "Product.characteristics.external_reference; top-level external_reference is not accepted by Product",
+  "claims_policy": "Canonical country/region/manufacturer stay null; supplied claims remain in labeled characteristics and the original record. synthetic:false denotes a claimed-real research record, not verification.",
+  "source_materials_available": [
+    "product-packages/BC-ETH-COFFEE-001/source/preliminary-record.md"
+  ],
+  "source_materials_missing": [
+    "JD listing screenshot and exact SKU/seller/listing reference",
+    "Product/packaging label and manufacturer/brand-company relationship",
+    "Batch origin, classification/tariff applicability and customs documents",
+    "Original 15 comparable reviews, comparable-SKU identities and prior analysis method/output",
+    "Sourced cultural/geographic/production material and media rights",
+    "Organizer product-range approval and eligibility confirmation"
+  ],
+  "evidence_status": "7 unverified notes about the supplied record; no primary evidence supplied",
+  "exact_product_review_records_in_package": 0,
+  "reported_exact_product_review_count": 0,
+  "comparable_review_records_in_package": 0,
+  "reported_comparable_reviews_analyzed": 15,
+  "representative_market_sample": false,
+  "api_payloads": [
+    {
+      "method": "POST",
+      "path": "/api/imports/products",
+      "file": "imports/products.create.json",
+      "expected_status": 201,
+      "expected_imported": 1
+    },
+    {
+      "method": "POST",
+      "path": "/api/imports/evidence",
+      "file": "imports/evidence.preliminary.json",
+      "expected_status": 201,
+      "expected_imported": 7
+    },
+    {
+      "method": "PUT",
+      "path": "/api/products/6874fa3d-4a83-5c04-99b5-76433e885175",
+      "file": "imports/product.linked.put.json",
+      "expected_status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/api/products/6874fa3d-4a83-5c04-99b5-76433e885175/culture",
+      "file": "imports/culture.put.json",
+      "expected_status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/api/products/6874fa3d-4a83-5c04-99b5-76433e885175/compliance",
+      "file": "imports/compliance.put.json",
+      "expected_status": 200
+    }
+  ],
+  "non_api_documents": [
+    "promotion.json",
+    "category-research/comparable-reviews.json",
+    "virtual-journey-slots.json",
+    "source/preliminary-record.md",
+    "package-manifest.json"
+  ],
+  "review_import_step": null,
+  "normal_database_import_performed": false
+}

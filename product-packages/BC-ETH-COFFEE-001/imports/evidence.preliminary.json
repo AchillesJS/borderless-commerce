@@ -1,0 +1,86 @@
+[
+  {
+    "id": "b0265ccd-cf02-5d7c-9796-bf7818d8d795",
+    "product_id": "6874fa3d-4a83-5c04-99b5-76433e885175",
+    "source_type": "other",
+    "source_title": "Supplied preliminary record — Candidate identity and brand-company attribution (not primary evidence)",
+    "source_reference": "product-packages/BC-ETH-COFFEE-001/source/preliminary-record.md#candidate-identity-and-specifications",
+    "factual_statement": "The supplied preliminary record identifies the candidate as WILD Coffee, Yirgacheffe Arabica Ground Coffee / 耶加雪菲阿拉比卡咖啡粉, external reference BC-ETH-COFFEE-001, and reports Fresh Agro Industry PLC as the brand company. This does not identify or verify the manufacturer.",
+    "retrieval_date": null,
+    "verification_status": "unverified",
+    "verification_notes": "Only the supplied preliminary record is available. The statement documents what that record reports; it does not verify product facts, the JD screenshot, legal applicability or the underlying market data. Observation date is not an independently established retrieval date.",
+    "synthetic": false
+  },
+  {
+    "id": "769b3042-141b-5c3b-a07c-03d0748cc319",
+    "product_id": "6874fa3d-4a83-5c04-99b5-76433e885175",
+    "source_type": "other",
+    "source_title": "Supplied preliminary record — Claimed origin (not primary evidence)",
+    "source_reference": "product-packages/BC-ETH-COFFEE-001/source/preliminary-record.md#candidate-identity-and-specifications",
+    "factual_statement": "The supplied preliminary record claims Ethiopia as country and Yirgacheffe as region. Product and batch-specific origin remain unverified.",
+    "retrieval_date": null,
+    "verification_status": "unverified",
+    "verification_notes": "Only the supplied preliminary record is available. The statement documents what that record reports; it does not verify product facts, the JD screenshot, legal applicability or the underlying market data. Observation date is not an independently established retrieval date.",
+    "synthetic": false
+  },
+  {
+    "id": "999afdc4-80c1-5234-9fdb-e43d98ba4ca5",
+    "product_id": "6874fa3d-4a83-5c04-99b5-76433e885175",
+    "source_type": "other",
+    "source_title": "Supplied preliminary record — Reported specifications (not primary evidence)",
+    "source_reference": "product-packages/BC-ETH-COFFEE-001/source/preliminary-record.md#candidate-identity-and-specifications",
+    "factual_statement": "The supplied preliminary record describes roasted coffee, claimed species Arabica, claimed medium roast, ground form, reported net weight 250 g and claimed shelf life 24 months. No product label or batch dates were supplied.",
+    "retrieval_date": null,
+    "verification_status": "unverified",
+    "verification_notes": "Only the supplied preliminary record is available. The statement documents what that record reports; it does not verify product facts, the JD screenshot, legal applicability or the underlying market data. Observation date is not an independently established retrieval date.",
+    "synthetic": false
+  },
+  {
+    "id": "61312cc6-8cce-55f8-a44b-31ecffbf7f1d",
+    "product_id": "6874fa3d-4a83-5c04-99b5-76433e885175",
+    "source_type": "other",
+    "source_title": "Supplied preliminary record — Reported reference price (not primary evidence)",
+    "source_reference": "product-packages/BC-ETH-COFFEE-001/source/preliminary-record.md#price-observation",
+    "factual_statement": "The supplied preliminary record reports CNY 148.71 as the reference price observed on 2026-11-30, attributed to a JD listing screenshot. The screenshot and listing identity were not supplied; this is not a verified current seller offer.",
+    "retrieval_date": null,
+    "verification_status": "unverified",
+    "verification_notes": "Only the supplied preliminary record is available. The statement documents what that record reports; it does not verify product facts, the JD screenshot, legal applicability or the underlying market data. Observation date is not an independently established retrieval date.",
+    "synthetic": false
+  },
+  {
+    "id": "7ef7bf8e-c4fd-5664-bfa6-1817ce729349",
+    "product_id": "6874fa3d-4a83-5c04-99b5-76433e885175",
+    "source_type": "other",
+    "source_title": "Supplied preliminary record — Reported conditional promotion (not primary evidence)",
+    "source_reference": "product-packages/BC-ETH-COFFEE-001/source/preliminary-record.md#price-observation",
+    "factual_statement": "The supplied preliminary record reports CNY 137.31 for new customers only, attributed to the JD price observation dated 2026-11-30. Promotion dates and any further conditions are unknown. This is separate from the canonical reference price.",
+    "retrieval_date": null,
+    "verification_status": "unverified",
+    "verification_notes": "Only the supplied preliminary record is available. The statement documents what that record reports; it does not verify product facts, the JD screenshot, legal applicability or the underlying market data. Observation date is not an independently established retrieval date.",
+    "synthetic": false
+  },
+  {
+    "id": "836fee04-0d94-5f49-8a75-4a5e95fed0a3",
+    "product_id": "6874fa3d-4a83-5c04-99b5-76433e885175",
+    "source_type": "other",
+    "source_title": "Supplied preliminary record — Unverified classification and tariff proposal (not primary evidence)",
+    "source_reference": "product-packages/BC-ETH-COFFEE-001/source/preliminary-record.md#classification-and-compliance-proposals",
+    "factual_statement": "The supplied preliminary record proposes HS code 09012100 and mentions a potentially 0% preferential tariff subject to applicable conditions. Classification, legal basis, applicable conditions, batch eligibility and customs compliance are unverified; no eligibility or tariff determination is established.",
+    "retrieval_date": null,
+    "verification_status": "unverified",
+    "verification_notes": "Only the supplied preliminary record is available. The statement documents what that record reports; it does not verify product facts, the JD screenshot, legal applicability or the underlying market data. Observation date is not an independently established retrieval date.",
+    "synthetic": false
+  },
+  {
+    "id": "83a0a097-b631-551c-8082-e251e47327ca",
+    "product_id": "6874fa3d-4a83-5c04-99b5-76433e885175",
+    "source_type": "other",
+    "source_title": "Supplied preliminary record — Reported research scope (not primary evidence)",
+    "source_reference": "product-packages/BC-ETH-COFFEE-001/source/preliminary-record.md#review-scope",
+    "factual_statement": "The supplied preliminary record reports zero exact-product reviews and 15 analyzed comparable-product reviews from JD, with representative market sample false. No original reviews or analysis results were supplied, and no comparable review belongs in this product's review import.",
+    "retrieval_date": null,
+    "verification_status": "unverified",
+    "verification_notes": "Only the supplied preliminary record is available. The statement documents what that record reports; it does not verify product facts, the JD screenshot, legal applicability or the underlying market data. Observation date is not an independently established retrieval date.",
+    "synthetic": false
+  }
+]

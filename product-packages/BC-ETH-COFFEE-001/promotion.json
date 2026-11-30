@@ -1,0 +1,23 @@
+{
+  "document_type": "package_metadata_not_an_api_payload",
+  "external_reference": "BC-ETH-COFFEE-001",
+  "product_id": "6874fa3d-4a83-5c04-99b5-76433e885175",
+  "status": "reported_unverified",
+  "currency": "CNY",
+  "promotional_price_minor": 13731,
+  "eligibility_condition": "new customers only",
+  "additional_conditions": null,
+  "observation_date": "2026-11-30",
+  "observation_time": null,
+  "valid_from": null,
+  "valid_until": null,
+  "source_platform": "JD",
+  "reported_source_material": "JD listing screenshot",
+  "source_material_received": false,
+  "source_url": null,
+  "provenance_reference": "product-packages/BC-ETH-COFFEE-001/source/preliminary-record.md#price-observation",
+  "evidence_id": "7ef7bf8e-c4fd-5664-bfa6-1817ce729349",
+  "canonical_reference_price_minor": 14871,
+  "automatically_applied": false,
+  "note": "The canonical Product and TASK-005 quote/simulation contracts have no promotion/eligibility engine. Do not overwrite the reference price or present this as an available checkout price."
+}
