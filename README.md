@@ -1,10 +1,10 @@
 # Borderless Commerce · 无界商贸
 
-TASK-005 adds independent viewer currency/display-language preferences, exact evidence-backed price estimates and explicitly simulated purchases to the accepted WebRTC, local English/Chinese subtitles and canonical catalog layers. This standalone modular monolith has no private-project dependencies. Intelligence, Studio, Live and Copilot remain accessible. Only the speech/translation AI path is implemented; other AI modules remain deferred. The database is empty by default, with no market data or automatic fixture loading.
+TASK-006/008 adds a shared local Commerce Intelligence Engine, Chinese/English review analysis, evidence-grounded seller suggestions and genuine bidirectional text chat to the accepted audiovisual, speech, catalog and localization layers. This standalone modular monolith has no private-project dependencies. Intelligence, Studio, Live, Copilot and Product Catalog are functional within their documented scope. Model interpretations, verified source excerpts and sales suggestions stay separate; sellers explicitly send every reply. Normal data stores start empty, with no automatic fixture loading.
 
 ## Requirements
 
-- macOS Apple Silicon supported; verified versions and results are in [the TASK-005 implementation report](docs/task005-implementation-report.md).
+- macOS Apple Silicon supported; verified versions and results are in [the TASK-006/008 implementation report](docs/task006-008-implementation-report.md).
 - Python **3.12** and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 - Node.js **22.12+** (Node 24 recommended) and **pnpm 11.25.0**. Install Node and pnpm using their official installers, or use Corepack where available: `corepack enable && corepack prepare pnpm@11.25.0 --activate`.
 - Internet for initial dependency/browser/model downloads. Base catalog/media needs no model; AI subtitles use explicitly installed local weights, with no paid service or API key.
@@ -150,7 +150,38 @@ Use the same startup commands above, with the optional `speech` extra for AI sub
 6. Choose quantity 1–99 and click **Simulate purchase**. Only the buyer and seller receive the scoped confirmation: **NO PAYMENT / no real sale**. There is no buyer information form or payment integration. An unknown canonical price disables the action. A changed product/rate quote is rejected; change currency/quantity or reload the card before retrying.
 7. Switch products during live speech. Cards/prices update while the same media tracks and inference pipeline continue. End releases the accepted media/speech resources and clears the ephemeral simulation ledger.
 
-[Localization guide](docs/localization.md) specifies import format, supported routes/exponents/rounding, image placement, stale policy and simulation limits. Its genuine-source probe is separate from automated synthetic-rate/product tests. Do not import automated-test fixtures into normal application data. Currency estimates establish neither final checkout price, shipping/taxes, tariff eligibility nor settlement. Optional chat, Russian subtitles and prize draws remain deferred.
+[Localization guide](docs/localization.md) specifies import format, supported routes/exponents/rounding, image placement, stale policy and simulation limits. Its genuine-source probe is separate from automated synthetic-rate/product tests. Do not import automated-test fixtures into normal application data. Currency estimates establish neither final checkout price, shipping/taxes, tariff eligibility nor settlement. TASK-006/008 adds private bilingual text chat below. Russian subtitles and prize draws remain deferred.
+
+## Commerce Intelligence and seller Copilot (TASK-006/008)
+
+The shared local Qwen2.5-7B-Instruct MLX 4-bit model genuinely analyzes Chinese/English reviews, interprets questions and translates private English↔Simplified Chinese chat. The accepted Whisper/Marian spoken-subtitle pipeline is unchanged. This text-model path currently targets macOS ARM64; actual tests used a 24 GiB Mac. Other hardware/memory budgets are unverified.
+
+```sh
+uv sync --project backend --extra speech --extra intelligence --frozen
+uv run --project backend --extra speech --extra intelligence python scripts/setup_commerce_model.py
+HF_HUB_OFFLINE=1 uv run --project backend --extra speech --extra intelligence uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --ws-max-size 131072
+# Frontend remains: cd frontend, then pnpm dev
+```
+
+Setup explicitly downloads about 4.30 GB of pinned weights/tokenizers into ignored `.models/commerce-qwen/`, retaining Apache 2.0 license and SHA-256 manifest. No paid API/key or external data transmission. Runtime is offline, with lazy model reuse and bounded execution. Keep **both extras** in AI startup commands; uv otherwise synchronizes only requested dependencies. Set absolute `BC_COMMERCE_MODELS_DIR` for a different model root. Existing speech setup remains necessary for spoken subtitles.
+
+1. Import sourced products/reviews through the canonical catalog. Research data is supplied separately; no genuine reviews are bundled. On `/intelligence`, select a product and explicitly **Analyze reviews**. The UI shows progress, true sample size, sentiment distribution, aspects, findings/needs/objections, supporting original reviews and talking-point suggestions. The MVP rejects more than 50 reviews/product or a review exceeding 3,000 characters without modifying originals. Empty collections do not run inference.
+2. Inspect sources and limitations. Counts/proportions are computed deterministically from validated per-review results. Small samples and synthetic tests are not representative Chinese market research. Latest reports are cached in memory for up to 16 products, tagged with fingerprints/model/version/time; changed review collections become stale and require reanalysis. SQLite stays v2.
+3. On `/copilot`, select a product and ask a preparation question. The model interprets ordinary questions; factual drafts quote only matching same-product **verified evidence**, with evidence IDs shown. Missing evidence produces explicit uncertainty. Legacy `verified_facts`, review opinions, transcripts and entered cultural notes do not establish verified claims. Sensitive health/certification/tariff requests use an explicitly labeled conservative safety policy, not a fabricated AI answer.
+4. Start Studio and join independent viewers. A viewer chooses chat message language and sends a question; originals arrive immediately, translations separately. Seller selects the question, requests Copilot help, reviews sources, optionally clicks **Copy draft, do not send**, edits, then explicitly **Send message**. No auto replies. Viewer conversations are private to that viewer and seller; text chat language is separate from subtitle/display/currency choices.
+5. Studio live insights count actual retained viewer messages/topics only. They never become market reviews or real sales. Translation/model failures preserve originals, audiovisual media, spoken subtitles, currency cards and simulated purchases. End clears session chat and cancels late updates. Review analysis cache is intentionally not durable across restart.
+
+[Commerce guide](docs/commerce-intelligence.md) covers setup/license, API, extraction/grounding safeguards, queue/history bounds and limitations. Genuine verification:
+
+```sh
+COMMERCE_INFERENCE=1 SPEECH_INFERENCE=1 HF_HUB_OFFLINE=1 uv run --project backend --extra speech --extra intelligence pytest backend/tests -q -s
+cd frontend
+COMMERCE_REAL=1 SPEECH_REAL=1 HF_HUB_OFFLINE=1 PLAYWRIGHT_CHANNEL=chrome pnpm test
+COMMERCE_REAL=1 COMMERCE_FAILURE=1 SPEECH_REAL=1 HF_HUB_OFFLINE=1 PLAYWRIGHT_CHANNEL=chrome pnpm test --grep 'unavailable commerce provider'
+COMMERCE_REAL=1 SPEECH_REAL=1 SPEECH_FAILURE=1 HF_HUB_OFFLINE=1 PLAYWRIGHT_CHANNEL=chrome pnpm test --grep 'unavailable real provider'
+```
+
+These require the installed models and the existing generated intelligible speech fixture. Tests isolate synthetic review/product/evidence/rate records in temporary databases; they are not actual customer research. [Implementation report](docs/task006-008-implementation-report.md) records real versus mock results, observed latency, screenshots and known quality limits. No full redesign, Russian/Chinese-source speech expansion, autonomous selling or TASK-007/009 is included.
 
 ## Product data and imports
 
@@ -184,13 +215,14 @@ Contracts cover products, evidence, cultural knowledge, compliance, reviews, cat
 ## Structure and scope
 
 - `backend/app/modules/`: Intelligence, Studio, Live, Copilot boundaries in one FastAPI process.
+- `backend/app/intelligence/`: shared local model/extraction, deterministic aggregation, grounded retrieval and private chat coordinator; no autonomous sending.
 - `backend/app/localization/`: explicit local rate registry, exact monetary conversion and localized product projections; no runtime rate network request.
 - `backend/app/catalog/`: shared product repository, atomic imports, and REST endpoints used across module boundaries.
 - `backend/app/database.py`: SQLite bootstrap, transactions, and non-destructive v1→v2 upgrade. Product, evidence, culture, compliance and review persistence; no ORM.
 - `frontend/src/modules/`: four independent route screens with a shared application shell.
 - `contracts/`: generated language-neutral schema and frontend types.
 - `backend/tests/`, `frontend/tests/`: backend integration and browser acceptance coverage.
-- [TASK-005 report](docs/task005-implementation-report.md), [localization guide](docs/localization.md), [Architecture](docs/architecture.md), [contest and technical risks](docs/risks.md), [TASK-004 verification report](docs/task004-implementation-report.md), [speech guide](docs/speech-translation.md), [TASK-003 report](docs/task003-implementation-report.md), [TASK-002 report](docs/task002-implementation-report.md), [media/signaling guide](docs/media-signaling.md), [data/API guide](docs/product-data.md), [historical TASK-001 report](docs/implementation-report.md).
+- [Commerce intelligence guide](docs/commerce-intelligence.md), [TASK-006/008 report](docs/task006-008-implementation-report.md), [TASK-005 report](docs/task005-implementation-report.md), [localization guide](docs/localization.md), [Architecture](docs/architecture.md), [contest and technical risks](docs/risks.md), [TASK-004 verification report](docs/task004-implementation-report.md), [speech guide](docs/speech-translation.md), [TASK-003 report](docs/task003-implementation-report.md), [TASK-002 report](docs/task002-implementation-report.md), [media/signaling guide](docs/media-signaling.md), [data/API guide](docs/product-data.md), [historical TASK-001 report](docs/implementation-report.md).
 
 No TTS, AI dubbing, fabricated research, real payments, authentication, media server, market inference, Copilot or external publishing is included. The UI is Chinese-first with English labels to support preparation; a Chinese presentation and organizer approval still require separate work.
 

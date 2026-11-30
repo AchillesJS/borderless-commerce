@@ -1,5 +1,184 @@
 {
   "$defs": {
+    "AnalysisReport": {
+      "additionalProperties": false,
+      "properties": {
+        "analysis_version": {
+          "title": "Analysis Version",
+          "type": "string"
+        },
+        "analyzed_at": {
+          "format": "date-time",
+          "title": "Analyzed At",
+          "type": "string"
+        },
+        "aspect_counts": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Aspect Counts",
+          "type": "object"
+        },
+        "dataset_fingerprint": {
+          "title": "Dataset Fingerprint",
+          "type": "string"
+        },
+        "distribution": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Distribution",
+          "type": "object"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "insights": {
+          "items": {
+            "$ref": "#/$defs/ReviewInsight"
+          },
+          "title": "Insights",
+          "type": "array"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        },
+        "observations": {
+          "items": {
+            "$ref": "#/$defs/ReviewObservation"
+          },
+          "title": "Observations",
+          "type": "array"
+        },
+        "product_id": {
+          "format": "uuid",
+          "title": "Product Id",
+          "type": "string"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "reviews": {
+          "items": {
+            "$ref": "#/$defs/Review"
+          },
+          "title": "Reviews",
+          "type": "array"
+        },
+        "sample_size": {
+          "title": "Sample Size",
+          "type": "integer"
+        },
+        "sentiment": {
+          "enum": [
+            "positive",
+            "neutral",
+            "negative",
+            "uncertain"
+          ],
+          "title": "Sentiment",
+          "type": "string"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "product_id",
+        "dataset_fingerprint",
+        "analyzed_at",
+        "provider",
+        "analysis_version",
+        "synthetic",
+        "sample_size",
+        "sentiment",
+        "distribution",
+        "aspect_counts",
+        "reviews",
+        "observations",
+        "insights",
+        "limitations"
+      ],
+      "title": "AnalysisReport",
+      "type": "object"
+    },
+    "AnalysisStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "completed": {
+          "title": "Completed",
+          "type": "integer"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "product_id": {
+          "format": "uuid",
+          "title": "Product Id",
+          "type": "string"
+        },
+        "report": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AnalysisReport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "state": {
+          "enum": [
+            "queued",
+            "running",
+            "complete",
+            "error",
+            "stale"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "product_id",
+        "state",
+        "completed",
+        "total",
+        "error",
+        "report"
+      ],
+      "title": "AnalysisStatus",
+      "type": "object"
+    },
     "AudioMetadata": {
       "additionalProperties": false,
       "properties": {
@@ -119,6 +298,508 @@
         "message"
       ],
       "title": "AudioReply",
+      "type": "object"
+    },
+    "ChatInput": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "language": {
+          "enum": [
+            "en",
+            "zh-CN"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "reply_to": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reply To"
+        },
+        "text": {
+          "maxLength": 600,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "language",
+        "reply_to"
+      ],
+      "title": "ChatInput",
+      "type": "object"
+    },
+    "ChatMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "classification_status": {
+          "default": "pending",
+          "enum": [
+            "pending",
+            "ready",
+            "error",
+            "not_applicable"
+          ],
+          "title": "Classification Status",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "intent": {
+          "anyOf": [
+            {
+              "enum": [
+                "product_question",
+                "objection",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Intent"
+        },
+        "language": {
+          "enum": [
+            "en",
+            "zh-CN"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "product_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Product Id"
+        },
+        "reply_to": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reply To"
+        },
+        "role": {
+          "enum": [
+            "seller",
+            "viewer"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "sender_id": {
+          "format": "uuid",
+          "title": "Sender Id",
+          "type": "string"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "target_language": {
+          "enum": [
+            "en",
+            "zh-CN"
+          ],
+          "title": "Target Language",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "topics": {
+          "items": {
+            "enum": [
+              "quality",
+              "price",
+              "packaging",
+              "delivery",
+              "usage",
+              "taste",
+              "design",
+              "service",
+              "origin",
+              "other"
+            ],
+            "type": "string"
+          },
+          "title": "Topics",
+          "type": "array"
+        },
+        "translated_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Translated Text"
+        },
+        "translation_error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Translation Error"
+        },
+        "translation_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Translation Ms"
+        },
+        "translation_status": {
+          "default": "pending",
+          "enum": [
+            "pending",
+            "ready",
+            "unchanged",
+            "error"
+          ],
+          "title": "Translation Status",
+          "type": "string"
+        },
+        "viewer_id": {
+          "format": "uuid",
+          "title": "Viewer Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "session_id",
+        "sender_id",
+        "role",
+        "viewer_id",
+        "product_id",
+        "text",
+        "language",
+        "reply_to",
+        "created_at",
+        "target_language",
+        "translated_text",
+        "translation_status",
+        "translation_error",
+        "translation_ms",
+        "topics",
+        "intent",
+        "classification_status"
+      ],
+      "title": "ChatMessage",
+      "type": "object"
+    },
+    "ChatUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "insights": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LiveQuestionInsights"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "messages": {
+          "items": {
+            "$ref": "#/$defs/ChatMessage"
+          },
+          "maxItems": 20,
+          "title": "Messages",
+          "type": "array"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id",
+        "messages",
+        "insights"
+      ],
+      "title": "ChatUpdate",
+      "type": "object"
+    },
+    "CommerceReadiness": {
+      "additionalProperties": false,
+      "properties": {
+        "initialized": {
+          "title": "Initialized",
+          "type": "boolean"
+        },
+        "load_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Load Ms"
+        },
+        "model_present": {
+          "title": "Model Present",
+          "type": "boolean"
+        },
+        "pending_calls": {
+          "title": "Pending Calls",
+          "type": "integer"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "model_present",
+        "initialized",
+        "pending_calls",
+        "load_ms"
+      ],
+      "title": "CommerceReadiness",
+      "type": "object"
+    },
+    "CopilotRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "context": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 6,
+          "title": "Context",
+          "type": "array"
+        },
+        "language": {
+          "default": "en",
+          "enum": [
+            "en",
+            "zh-CN"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "product_id": {
+          "format": "uuid",
+          "title": "Product Id",
+          "type": "string"
+        },
+        "question": {
+          "maxLength": 600,
+          "minLength": 1,
+          "title": "Question",
+          "type": "string"
+        }
+      },
+      "required": [
+        "product_id",
+        "question",
+        "language",
+        "context"
+      ],
+      "title": "CopilotRequest",
+      "type": "object"
+    },
+    "CopilotSuggestion": {
+      "additionalProperties": false,
+      "properties": {
+        "analysis_fingerprint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Analysis Fingerprint"
+        },
+        "cultural_knowledge": {
+          "$ref": "#/$defs/CulturalKnowledge"
+        },
+        "facts": {
+          "items": {
+            "$ref": "#/$defs/EvidenceQuote"
+          },
+          "title": "Facts",
+          "type": "array"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "grounding": {
+          "enum": [
+            "related_verified_evidence",
+            "insufficient_information"
+          ],
+          "title": "Grounding",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "interpretation": {
+          "$ref": "#/$defs/QuestionMeaning"
+        },
+        "interpretation_method": {
+          "enum": [
+            "model",
+            "safety_policy"
+          ],
+          "title": "Interpretation Method",
+          "type": "string"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        },
+        "missing_information": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing Information",
+          "type": "array"
+        },
+        "product_compliance": {
+          "$ref": "#/$defs/ProductCompliance"
+        },
+        "product_id": {
+          "format": "uuid",
+          "title": "Product Id",
+          "type": "string"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "question": {
+          "title": "Question",
+          "type": "string"
+        },
+        "review_insights": {
+          "items": {
+            "$ref": "#/$defs/ReviewInsight"
+          },
+          "title": "Review Insights",
+          "type": "array"
+        },
+        "suggested_reply": {
+          "title": "Suggested Reply",
+          "type": "string"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "talking_points": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Talking Points",
+          "type": "array"
+        },
+        "translated_question": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Translated Question"
+        }
+      },
+      "required": [
+        "id",
+        "product_id",
+        "question",
+        "translated_question",
+        "interpretation",
+        "interpretation_method",
+        "facts",
+        "review_insights",
+        "cultural_knowledge",
+        "product_compliance",
+        "suggested_reply",
+        "missing_information",
+        "talking_points",
+        "generated_at",
+        "provider",
+        "synthetic",
+        "grounding",
+        "analysis_fingerprint",
+        "limitations"
+      ],
+      "title": "CopilotSuggestion",
       "type": "object"
     },
     "CulturalKnowledge": {
@@ -251,6 +932,41 @@
         "publication_date"
       ],
       "title": "CurrencyMetadata",
+      "type": "object"
+    },
+    "EvidenceQuote": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence_id": {
+          "format": "uuid",
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "source_reference": {
+          "title": "Source Reference",
+          "type": "string"
+        },
+        "source_title": {
+          "title": "Source Title",
+          "type": "string"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "text",
+        "source_title",
+        "source_reference",
+        "synthetic"
+      ],
+      "title": "EvidenceQuote",
       "type": "object"
     },
     "ExchangeRate": {
@@ -488,6 +1204,62 @@
         "ids"
       ],
       "title": "ImportResult",
+      "type": "object"
+    },
+    "LiveQuestionInsights": {
+      "additionalProperties": false,
+      "properties": {
+        "classified_count": {
+          "title": "Classified Count",
+          "type": "integer"
+        },
+        "limitation": {
+          "title": "Limitation",
+          "type": "string"
+        },
+        "retained_message_count": {
+          "title": "Retained Message Count",
+          "type": "integer"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "suggested_topics": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Suggested Topics",
+          "type": "array"
+        },
+        "topic_counts": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Topic Counts",
+          "type": "object"
+        },
+        "viewer_message_count": {
+          "title": "Viewer Message Count",
+          "type": "integer"
+        },
+        "viewer_question_count": {
+          "title": "Viewer Question Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "session_id",
+        "retained_message_count",
+        "viewer_message_count",
+        "viewer_question_count",
+        "classified_count",
+        "topic_counts",
+        "suggested_topics",
+        "limitation"
+      ],
+      "title": "LiveQuestionInsights",
       "type": "object"
     },
     "LocalizedProduct": {
@@ -1213,6 +1985,56 @@
       "title": "ProductSummary",
       "type": "object"
     },
+    "QuestionMeaning": {
+      "additionalProperties": false,
+      "properties": {
+        "intent": {
+          "enum": [
+            "product_question",
+            "objection",
+            "other"
+          ],
+          "title": "Intent",
+          "type": "string"
+        },
+        "keywords": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 6,
+          "title": "Keywords",
+          "type": "array"
+        },
+        "topics": {
+          "items": {
+            "enum": [
+              "quality",
+              "price",
+              "packaging",
+              "delivery",
+              "usage",
+              "taste",
+              "design",
+              "service",
+              "origin",
+              "other"
+            ],
+            "type": "string"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "title": "Topics",
+          "type": "array"
+        }
+      },
+      "required": [
+        "topics",
+        "intent",
+        "keywords"
+      ],
+      "title": "QuestionMeaning",
+      "type": "object"
+    },
     "RateUse": {
       "additionalProperties": false,
       "properties": {
@@ -1377,6 +2199,243 @@
       "title": "Review",
       "type": "object"
     },
+    "ReviewExcerpt": {
+      "additionalProperties": false,
+      "properties": {
+        "review_id": {
+          "format": "uuid",
+          "title": "Review Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "review_id",
+        "text"
+      ],
+      "title": "ReviewExcerpt",
+      "type": "object"
+    },
+    "ReviewFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "excerpt": {
+          "maxLength": 200,
+          "minLength": 2,
+          "title": "Excerpt",
+          "type": "string"
+        },
+        "interpretation": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Interpretation",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "neutral",
+            "aspect",
+            "positive",
+            "negative",
+            "need",
+            "motivation",
+            "objection",
+            "question",
+            "scenario"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "topic": {
+          "enum": [
+            "quality",
+            "price",
+            "packaging",
+            "delivery",
+            "usage",
+            "taste",
+            "design",
+            "service",
+            "origin",
+            "other"
+          ],
+          "title": "Topic",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "topic",
+        "excerpt",
+        "interpretation"
+      ],
+      "title": "ReviewFinding",
+      "type": "object"
+    },
+    "ReviewInsight": {
+      "additionalProperties": false,
+      "properties": {
+        "excerpts": {
+          "items": {
+            "$ref": "#/$defs/ReviewExcerpt"
+          },
+          "title": "Excerpts",
+          "type": "array"
+        },
+        "interpretations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Interpretations",
+          "type": "array"
+        },
+        "kind": {
+          "enum": [
+            "neutral",
+            "aspect",
+            "positive",
+            "negative",
+            "need",
+            "motivation",
+            "objection",
+            "question",
+            "scenario"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "limitation": {
+          "title": "Limitation",
+          "type": "string"
+        },
+        "proportion_basis_points": {
+          "title": "Proportion Basis Points",
+          "type": "integer"
+        },
+        "recommendation": {
+          "title": "Recommendation",
+          "type": "string"
+        },
+        "review_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Review Ids",
+          "type": "array"
+        },
+        "sample_size": {
+          "title": "Sample Size",
+          "type": "integer"
+        },
+        "supporting_count": {
+          "title": "Supporting Count",
+          "type": "integer"
+        },
+        "topic": {
+          "enum": [
+            "quality",
+            "price",
+            "packaging",
+            "delivery",
+            "usage",
+            "taste",
+            "design",
+            "service",
+            "origin",
+            "other"
+          ],
+          "title": "Topic",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "topic",
+        "review_ids",
+        "supporting_count",
+        "sample_size",
+        "proportion_basis_points",
+        "excerpts",
+        "interpretations",
+        "recommendation",
+        "limitation"
+      ],
+      "title": "ReviewInsight",
+      "type": "object"
+    },
+    "ReviewInterpretation": {
+      "additionalProperties": false,
+      "properties": {
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/ReviewFinding"
+          },
+          "maxItems": 10,
+          "title": "Findings",
+          "type": "array"
+        },
+        "sentiment": {
+          "enum": [
+            "positive",
+            "neutral",
+            "negative",
+            "uncertain"
+          ],
+          "title": "Sentiment",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sentiment",
+        "findings"
+      ],
+      "title": "ReviewInterpretation",
+      "type": "object"
+    },
+    "ReviewObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/ReviewFinding"
+          },
+          "maxItems": 10,
+          "title": "Findings",
+          "type": "array"
+        },
+        "processing_ms": {
+          "title": "Processing Ms",
+          "type": "number"
+        },
+        "review_id": {
+          "format": "uuid",
+          "title": "Review Id",
+          "type": "string"
+        },
+        "sentiment": {
+          "enum": [
+            "positive",
+            "neutral",
+            "negative",
+            "uncertain"
+          ],
+          "title": "Sentiment",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sentiment",
+        "findings",
+        "review_id",
+        "processing_ms"
+      ],
+      "title": "ReviewObservation",
+      "type": "object"
+    },
     "SessionSnapshot": {
       "additionalProperties": false,
       "properties": {
@@ -1440,6 +2499,28 @@
           "anyOf": [
             {
               "$ref": "#/$defs/IceCandidate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "chat_input": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChatInput"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "chat_update": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChatUpdate"
             },
             {
               "type": "null"
@@ -1666,7 +2747,9 @@
             "viewer.preference",
             "viewer.preference.updated",
             "commerce.purchase",
-            "commerce.receipt"
+            "commerce.receipt",
+            "chat.send",
+            "chat.update"
           ],
           "title": "Type",
           "type": "string"
@@ -1709,7 +2792,9 @@
         "purchase_request",
         "purchase_receipt",
         "code",
-        "message"
+        "message",
+        "chat_input",
+        "chat_update"
       ],
       "title": "SignalEvent",
       "type": "object"
@@ -2135,6 +3220,22 @@
       "title": "SubtitlePreference",
       "type": "object"
     },
+    "TextTranslation": {
+      "additionalProperties": false,
+      "properties": {
+        "translated_text": {
+          "maxLength": 1200,
+          "minLength": 1,
+          "title": "Translated Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "translated_text"
+      ],
+      "title": "TextTranslation",
+      "type": "object"
+    },
     "TranscriptSegment": {
       "additionalProperties": false,
       "properties": {
@@ -2365,14 +3466,38 @@
   },
   "additionalProperties": false,
   "properties": {
+    "analysis_report": {
+      "$ref": "#/$defs/AnalysisReport"
+    },
+    "analysis_status": {
+      "$ref": "#/$defs/AnalysisStatus"
+    },
     "audio_metadata": {
       "$ref": "#/$defs/AudioMetadata"
     },
     "audio_reply": {
       "$ref": "#/$defs/AudioReply"
     },
+    "chat_input": {
+      "$ref": "#/$defs/ChatInput"
+    },
+    "chat_message": {
+      "$ref": "#/$defs/ChatMessage"
+    },
+    "chat_update": {
+      "$ref": "#/$defs/ChatUpdate"
+    },
+    "commerce_readiness": {
+      "$ref": "#/$defs/CommerceReadiness"
+    },
     "compliance": {
       "$ref": "#/$defs/ProductCompliance"
+    },
+    "copilot_request": {
+      "$ref": "#/$defs/CopilotRequest"
+    },
+    "copilot_suggestion": {
+      "$ref": "#/$defs/CopilotSuggestion"
     },
     "culture": {
       "$ref": "#/$defs/CulturalKnowledge"
@@ -2413,11 +3538,17 @@
     "product_summary": {
       "$ref": "#/$defs/ProductSummary"
     },
+    "question_meaning": {
+      "$ref": "#/$defs/QuestionMeaning"
+    },
     "rate_use": {
       "$ref": "#/$defs/RateUse"
     },
     "review": {
       "$ref": "#/$defs/Review"
+    },
+    "review_interpretation": {
+      "$ref": "#/$defs/ReviewInterpretation"
     },
     "session_snapshot": {
       "$ref": "#/$defs/SessionSnapshot"
@@ -2448,6 +3579,9 @@
     },
     "subtitle_preference": {
       "$ref": "#/$defs/SubtitlePreference"
+    },
+    "text_translation": {
+      "$ref": "#/$defs/TextTranslation"
     },
     "transcript_segment": {
       "$ref": "#/$defs/TranscriptSegment"
@@ -2490,7 +3624,18 @@
     "price_quote",
     "localized_product",
     "simulated_purchase_request",
-    "simulated_purchase"
+    "simulated_purchase",
+    "review_interpretation",
+    "analysis_report",
+    "commerce_readiness",
+    "analysis_status",
+    "copilot_request",
+    "copilot_suggestion",
+    "question_meaning",
+    "text_translation",
+    "chat_input",
+    "chat_message",
+    "chat_update"
   ],
   "title": "SharedContracts",
   "type": "object"

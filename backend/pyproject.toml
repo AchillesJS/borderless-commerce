@@ -12,6 +12,9 @@ speech = [
     "numpy>=2,<3",
     "sentencepiece>=0.2,<1",
 ]
+intelligence = [
+    "mlx-lm>=0.30,<0.34 ; platform_machine == 'arm64' and sys_platform == 'darwin'",
+]
 
 [dependency-groups]
 dev = ["pytest>=8,<10", "httpx>=0.28,<1", "ruff>=0.11,<1"]

@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     product_assets_dir: Path = BACKEND_ROOT / "assets/products"
 
     speech_models_dir: Path = BACKEND_ROOT.parent / ".models"
+    commerce_models_dir: Path = BACKEND_ROOT.parent / ".models"
+
     speech_threshold: float = Field(default=0.012, gt=0, le=0.3)
     speech_silence_ms: int = Field(default=600, ge=200, le=1500)
     speech_maximum_ms: int = Field(default=6000, ge=2000, le=8000)

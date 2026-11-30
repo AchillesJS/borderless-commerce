@@ -1,3 +1,4 @@
+import LiveCommerce from '../intelligence/LiveCommerce';
 import { useSearchParams } from 'react-router';
 import { useMedia } from '../media/useMedia';
 import Video from '../media/Video';
@@ -57,6 +58,6 @@ export default function Live() {
       <ActiveProduct id={state.snapshot?.product_id || null} currency={currency} language={displayLanguage} onPurchase={quote=>controller.current?.purchase(quote)} live={state.status==='live'} pending={state.purchasePending} />
       {state.commerceError && <p role="alert">{state.commerceError}</p>}
       {state.purchase && <div className="simulation-confirmation" data-testid="purchase-confirmation"><strong>模拟购买已确认 / Simulation confirmed — NO PAYMENT</strong><p>数量 / Quantity: {state.purchase.quantity}</p><p>{state.purchase.price.original_total?.formatted}</p><p>{state.purchase.price.estimated_total?.formatted || '无转换估价 / No converted estimate'}</p><p>未发生付款或真实销售 / No payment or real sale occurred</p></div>}
-    </div></div><details className="diagnostics" open={!active}><summary>开发诊断 / Development diagnostics</summary><Connectivity /></details>
+    </div></div><LiveCommerce role="viewer" productId={state.snapshot?.product_id||null} chat={state.chat} error={state.chatError} active={state.status==='live'} onSend={(text,language,reply)=>controller.current?.chatMessage(text,language,reply)}/><details className="diagnostics" open={!active}><summary>开发诊断 / Development diagnostics</summary><Connectivity /></details>
   </section>;
 }

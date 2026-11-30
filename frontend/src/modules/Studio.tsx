@@ -1,3 +1,4 @@
+import LiveCommerce from '../intelligence/LiveCommerce';
 import { useEffect, useState } from 'react';
 import type { ProductSummary } from '../../../contracts/types';
 import { useMedia } from '../media/useMedia';
@@ -61,5 +62,5 @@ export default function Studio() {
       {join && <p className="join-link">观众链接 / Viewer link: <a data-testid="join-link" href={join} target="_blank" rel="noreferrer">{join}</a></p>}
       <p className="muted">仅本机或已验证的安全环境。选择其他设备前请结束并释放设备。 / End and release devices before selecting another input.</p>
     </div><div><label>选择商品 / Select product<select aria-label="Select product" value={product} onChange={event => setProduct(event.target.value)}><option value="">未选择商品 / No product</option>{products.map(({product:p}) => <option key={p.id} value={p.id}>{p.localized_names['zh-CN'] || p.name}{p.synthetic ? ' [合成 / Synthetic]' : ''}</option>)}</select></label>{catalogError && <p role="alert">{catalogError}</p>}{products.length === 0 && <p>目录暂无商品 / Catalog is empty</p>}<ActiveProduct id={product || null} /></div></div>
-  </section>;
+  <LiveCommerce role="seller" productId={state.snapshot?.product_id||null} chat={state.chat} error={state.chatError} active={state.status==='live'} onSend={(text,language,reply)=>controller.current?.chatMessage(text,language,reply)}/></section>;
 }

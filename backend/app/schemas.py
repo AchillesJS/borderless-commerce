@@ -435,6 +435,223 @@ class SpeechEvent(Contract):
         return self
 
 
+Sentiment = Literal["positive", "neutral", "negative", "uncertain"]
+CommerceTopic = Literal[
+    "quality",
+    "price",
+    "packaging",
+    "delivery",
+    "usage",
+    "taste",
+    "design",
+    "service",
+    "origin",
+    "other",
+]
+FindingKind = Literal[
+    "neutral",
+    "aspect",
+    "positive",
+    "negative",
+    "need",
+    "motivation",
+    "objection",
+    "question",
+    "scenario",
+]
+
+
+class ReviewFinding(Contract):
+    kind: FindingKind
+    topic: CommerceTopic
+    excerpt: str = Field(min_length=2, max_length=200)
+    interpretation: str = Field(min_length=1, max_length=300)
+
+
+class ReviewInterpretation(Contract):
+    sentiment: Sentiment
+    findings: list[ReviewFinding] = Field(max_length=10)
+
+
+class ReviewObservation(ReviewInterpretation):
+    review_id: UUID
+    processing_ms: float
+
+
+class ReviewExcerpt(Contract):
+    review_id: UUID
+    text: str
+
+
+class ReviewInsight(Contract):
+    kind: FindingKind
+    topic: CommerceTopic
+    review_ids: list[UUID]
+    supporting_count: int
+    sample_size: int
+    proportion_basis_points: int
+    excerpts: list[ReviewExcerpt]
+    interpretations: list[str]
+    recommendation: str
+    limitation: str
+
+
+class AnalysisReport(Contract):
+    id: UUID
+    product_id: UUID
+    dataset_fingerprint: str
+    analyzed_at: datetime
+    provider: str
+    analysis_version: str
+    synthetic: bool
+    sample_size: int
+    sentiment: Sentiment
+    distribution: dict[str, int]
+    aspect_counts: dict[str, int]
+    reviews: list[Review]
+    observations: list[ReviewObservation]
+    insights: list[ReviewInsight]
+    limitations: list[str]
+
+
+class CommerceReadiness(Contract):
+    provider: str
+    model_present: bool
+    initialized: bool
+    pending_calls: int
+    load_ms: float | None
+
+
+class AnalysisStatus(Contract):
+    id: UUID
+    product_id: UUID
+    state: Literal["queued", "running", "complete", "error", "stale"]
+    completed: int
+    total: int
+    error: str | None = None
+    report: AnalysisReport | None = None
+
+
+class QuestionMeaning(Contract):
+    topics: list[CommerceTopic] = Field(min_length=1, max_length=3)
+    intent: Literal["product_question", "objection", "other"]
+    keywords: list[str] = Field(max_length=6)
+
+    @field_validator("keywords")
+    @classmethod
+    def bounded_keywords(cls, values):
+        if any(not v.strip() or len(v) > 60 for v in values):
+            raise ValueError("Question keywords must be bounded and nonempty")
+        return values
+
+
+class TextTranslation(Contract):
+    translated_text: str = Field(min_length=1, max_length=1200)
+
+
+class EvidenceQuote(Contract):
+    evidence_id: UUID
+    text: str
+    source_title: str
+    source_reference: str
+    synthetic: bool
+
+
+class CopilotRequest(Contract):
+    product_id: UUID
+    question: str = Field(min_length=1, max_length=600)
+    language: Literal["en", "zh-CN"] = "en"
+    context: list[str] = Field(default_factory=list, max_length=6)
+
+    @field_validator("question")
+    @classmethod
+    def actual_question(cls, value):
+        if not value.strip():
+            raise ValueError("Question cannot be blank")
+        return value
+
+    @field_validator("context")
+    @classmethod
+    def bounded_context(cls, value):
+        if any(len(v) > 600 for v in value):
+            raise ValueError("Context messages must be bounded")
+        return value
+
+
+class CopilotSuggestion(Contract):
+    id: UUID
+    product_id: UUID
+    question: str
+    translated_question: str | None
+    interpretation: QuestionMeaning
+    interpretation_method: Literal["model", "safety_policy"]
+    facts: list[EvidenceQuote]
+    review_insights: list[ReviewInsight]
+    cultural_knowledge: CulturalKnowledge
+    product_compliance: ProductCompliance
+    suggested_reply: str
+    missing_information: list[str]
+    talking_points: list[str]
+    generated_at: datetime
+    provider: str
+    synthetic: bool
+    grounding: Literal["related_verified_evidence", "insufficient_information"]
+    analysis_fingerprint: str | None
+    limitations: list[str]
+
+
+class ChatInput(Contract):
+    id: UUID
+    text: str = Field(min_length=1, max_length=600)
+    language: Literal["en", "zh-CN"]
+    reply_to: UUID | None = None
+
+    @field_validator("text")
+    @classmethod
+    def nonblank_text(cls, value):
+        if not value.strip():
+            raise ValueError("Message cannot be blank")
+        return value
+
+
+class ChatMessage(Contract):
+    id: UUID
+    session_id: UUID
+    sender_id: UUID
+    role: Literal["seller", "viewer"]
+    viewer_id: UUID
+    product_id: UUID | None
+    text: str
+    language: Literal["en", "zh-CN"]
+    reply_to: UUID | None
+    created_at: datetime
+    target_language: Literal["en", "zh-CN"]
+    translated_text: str | None = None
+    translation_status: Literal["pending", "ready", "unchanged", "error"] = "pending"
+    translation_error: str | None = None
+    translation_ms: float | None = None
+    topics: list[CommerceTopic] = Field(default_factory=list)
+    intent: Literal["product_question", "objection", "other"] | None = None
+    classification_status: Literal["pending", "ready", "error", "not_applicable"] = "pending"
+
+
+class LiveQuestionInsights(Contract):
+    session_id: UUID
+    retained_message_count: int
+    viewer_message_count: int
+    viewer_question_count: int
+    classified_count: int
+    topic_counts: dict[str, int]
+    suggested_topics: list[str]
+    limitation: str
+
+
+class ChatUpdate(Contract):
+    session_id: UUID
+    messages: list[ChatMessage] = Field(max_length=20)
+    insights: LiveQuestionInsights | None = None
+
+
 class SignalEvent(Contract):
     """Session-scoped control protocol. Sender identity is always bound to the socket."""
 
@@ -459,6 +676,8 @@ class SignalEvent(Contract):
         "viewer.preference.updated",
         "commerce.purchase",
         "commerce.receipt",
+        "chat.send",
+        "chat.update",
     ]
     peer_id: UUID | None = None
     session_id: UUID | None = None
@@ -479,6 +698,9 @@ class SignalEvent(Contract):
     code: str | None = Field(default=None, max_length=80)
     message: str | None = Field(default=None, max_length=500)
 
+    chat_input: ChatInput | None = None
+    chat_update: ChatUpdate | None = None
+
     @model_validator(mode="after")
     def signal_payload(self):
         required = {
@@ -496,6 +718,8 @@ class SignalEvent(Contract):
             "viewer.preference.updated": ("viewer_preference",),
             "commerce.purchase": ("purchase_request",),
             "commerce.receipt": ("purchase_receipt",),
+            "chat.send": ("chat_input",),
+            "chat.update": ("chat_update",),
         }
         if any(getattr(self, field) is None for field in required.get(self.type, ())):
             raise ValueError("Missing fields for signaling event type")
@@ -540,3 +764,14 @@ class SharedContracts(Contract):
     localized_product: LocalizedProduct
     simulated_purchase_request: SimulatedPurchaseRequest
     simulated_purchase: SimulatedPurchase
+    review_interpretation: ReviewInterpretation
+    analysis_report: AnalysisReport
+    commerce_readiness: CommerceReadiness
+    analysis_status: AnalysisStatus
+    copilot_request: CopilotRequest
+    copilot_suggestion: CopilotSuggestion
+    question_meaning: QuestionMeaning
+    text_translation: TextTranslation
+    chat_input: ChatInput
+    chat_message: ChatMessage
+    chat_update: ChatUpdate

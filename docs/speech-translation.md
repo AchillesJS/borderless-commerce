@@ -105,3 +105,7 @@ SPEECH_REAL=1 SPEECH_FAILURE=1 HF_HUB_OFFLINE=1 PLAYWRIGHT_CHANNEL=chrome pnpm t
 ```
 
 Fixture generation requires installed macOS `say`/Samantha and ffmpeg. Some desktop execution contexts require permission to use the system speech service; an empty WAV is rejected explicitly. This is automated-test input only. The 440 Hz media sine-wave fixture is never used as recognition acceptance evidence. Actual model tests and fake-provider protocol tests are reported separately in [TASK-004 report](task004-implementation-report.md). Physical microphone acceptance remains pending due to the prior macOS permission denial; this task does not change OS privacy settings or claim organizer approval.
+
+## TASK-006/008 separation
+
+The original Whisper/Marian speech provider, microphone ownership, adapter and subtitle-generation checks remain unchanged. New review analysis, Copilot interpretation and English↔Chinese **text chat** use a separate bounded MLX Qwen commerce worker. Chat translation is not a change to spoken-stream translation and does not imply Chinese-source ASR or Russian speech support. [Commerce guide](commerce-intelligence.md) documents its actual selection/quality observations and [combined report](task006-008-implementation-report.md) records concurrent media/speech tests.

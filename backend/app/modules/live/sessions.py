@@ -32,6 +32,7 @@ class Peer:
     speech_capability: str = field(default_factory=lambda: secrets.token_urlsafe(32), repr=False)
     subtitle: SubtitlePreference = field(default_factory=SubtitlePreference)
     locale: ViewerPreference | None = None
+    last_chat_at: float = 0
 
 
 @dataclass
@@ -42,6 +43,9 @@ class Session:
     state: str = "starting"
     product_id: UUID | None = None
     purchases: OrderedDict = field(default_factory=OrderedDict)
+    chat_messages: OrderedDict = field(default_factory=OrderedDict)
+    chat_count: int = 0
+    chat_ids: set[UUID] = field(default_factory=set)
 
     def snapshot(self):
         return SessionSnapshot(
@@ -68,6 +72,7 @@ async def send(peer, event):
 class Sessions:
     def __init__(self):
         self.speech = None
+        self.chat = None
         self.database = None
         self.rates = None
         self.sessions: dict[UUID, Session] = {}
@@ -115,6 +120,8 @@ class Sessions:
             await self.broadcast(session)
             if self.speech:
                 await self.speech.status(session)
+            if self.chat and session.chat_messages:
+                await self.chat.history(session, peer)
             return peer
 
     async def handle(self, peer, event, catalog):
@@ -129,7 +136,9 @@ class Sessions:
                 or event.role is not None
             ):
                 raise SignalError("identity", "Sender/session identity is bound to the socket")
-            if event.type == "viewer.preference":
+            if event.type == "chat.send":
+                await self.chat.accept(session, peer, event.chat_input)
+            elif event.type == "viewer.preference":
                 value = event.viewer_preference
                 if (
                     peer.role != "viewer"
@@ -251,6 +260,8 @@ class Sessions:
                 raise SignalError("event", "Event not allowed from a registered client")
 
     async def finish(self, session):
+        if self.chat:
+            await self.chat.end(session)
         if self.speech:
             await self.speech.end(session)
         session.purchases.clear()
