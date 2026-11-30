@@ -150,7 +150,7 @@ Use the same startup commands above, with the optional `speech` extra for AI sub
 6. Choose quantity 1–99 and click **Simulate purchase**. Only the buyer and seller receive the scoped confirmation: **NO PAYMENT / no real sale**. There is no buyer information form or payment integration. An unknown canonical price disables the action. A changed product/rate quote is rejected; change currency/quantity or reload the card before retrying.
 7. Switch products during live speech. Cards/prices update while the same media tracks and inference pipeline continue. End releases the accepted media/speech resources and clears the ephemeral simulation ledger.
 
-[Localization guide](docs/localization.md) specifies import format, supported routes/exponents/rounding, image placement, stale policy and simulation limits. Its genuine-source probe is separate from automated synthetic-rate/product tests. Do not import automated-test fixtures into normal application data. Currency estimates establish neither final checkout price, shipping/taxes, tariff eligibility nor settlement. TASK-006/008 adds private bilingual text chat below. Russian subtitles and prize draws remain deferred.
+[Localization guide](docs/localization.md) specifies import format, supported routes/exponents/rounding, image placement, stale policy and simulation limits. Its genuine-source probe is separate from automated synthetic-rate/product tests. Do not import automated-test fixtures into normal application data. Currency estimates establish neither final checkout price, shipping/taxes, tariff eligibility nor settlement. TASK-006/008 adds private bilingual text chat below. Russian subtitles remain deferred. TASK-007 adds the session-scoped simulated prize draw described in [the Virtual Journey guide](docs/virtual-journey.md).
 
 ## Commerce Intelligence and seller Copilot (TASK-006/008)
 
@@ -182,6 +182,10 @@ COMMERCE_REAL=1 SPEECH_REAL=1 SPEECH_FAILURE=1 HF_HUB_OFFLINE=1 PLAYWRIGHT_CHANN
 ```
 
 These require the installed models and the existing generated intelligible speech fixture. Tests isolate synthetic review/product/evidence/rate records in temporary databases; they are not actual customer research. [Implementation report](docs/task006-008-implementation-report.md) records real versus mock results, observed latency, screenshots and known quality limits. No full redesign, Russian/Chinese-source speech expansion, autonomous selling or TASK-007/009 is included.
+
+## Virtual Journey and simulated draw (TASK-007)
+
+Studio can explicitly import a reviewed product-associated scene manifest and broadcast local product/origin/process/cultural images, optionally with presenter picture-in-picture. The actual outgoing Canvas video track stays attached while scenes change; the original microphone, local speech adapter and subtitles continue. Return to camera or change products to clear the previous scene. Normal content starts empty; no cultural history or product research is generated. Seller-controlled simulated draws accept only explicit connected-viewer opt-ins, choose a random participant and clear on session end. See [interfaces/import instructions and TASK-009/010 integration](docs/virtual-journey.md) and [verification report](docs/task007-implementation-report.md).
 
 ## Product data and imports
 

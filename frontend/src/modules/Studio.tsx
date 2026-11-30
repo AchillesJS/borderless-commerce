@@ -1,3 +1,5 @@
+import JourneyControls from '../features/virtual-journey/JourneyControls';
+import PrizeDrawControls from '../features/prize-draw/PrizeDrawControls';
 import LiveCommerce from '../intelligence/LiveCommerce';
 import { useEffect, useState } from 'react';
 import type { ProductSummary } from '../../../contracts/types';
@@ -51,6 +53,8 @@ export default function Studio() {
       <p data-testid="transcript">原文 / Transcript: {state.transcript || '暂无 / None'}</p>
       {state.speechLatency!=null && <p>捕获结束至原文显示 / Capture end → transcript: {Math.round(state.speechLatency)} ms</p>}
     </div>
+    <JourneyControls controller={controller} productId={state.snapshot?.product_id || null} local={state.local} />
+    <PrizeDrawControls role="seller" draw={state.draw} error={state.drawError} active={state.status==='live'} onAction={a=>controller.current?.draw(a)} />
     <div className="studio-grid"><div><Video stream={local} local />
       <div className="media-controls"><label>摄像头 / Camera<select value={camera} disabled={active || !!local} onChange={event => setCamera(event.target.value)}><option value="">系统默认 / Default</option>{devices.filter(d => d.kind === 'videoinput').map((d,i) => <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Camera ${i+1}`}</option>)}</select></label>
       <label>麦克风 / Microphone<select value={microphone} disabled={active || !!local} onChange={event => setMicrophone(event.target.value)}><option value="">系统默认 / Default</option>{devices.filter(d => d.kind === 'audioinput').map((d,i) => <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Microphone ${i+1}`}</option>)}</select></label>

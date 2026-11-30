@@ -652,6 +652,15 @@ class ChatUpdate(Contract):
     insights: LiveQuestionInsights | None = None
 
 
+class PrizeDraw(Contract):
+    id: UUID
+    session_id: UUID
+    state: Literal["open", "closed"]
+    participant_ids: list[UUID] = Field(default_factory=list, max_length=3)
+    winner_id: UUID | None = None
+    simulated: Literal[True] = True
+
+
 class SignalEvent(Contract):
     """Session-scoped control protocol. Sender identity is always bound to the socket."""
 
@@ -678,6 +687,10 @@ class SignalEvent(Contract):
         "commerce.receipt",
         "chat.send",
         "chat.update",
+        "draw.start",
+        "draw.join",
+        "draw.close",
+        "draw.update",
     ]
     peer_id: UUID | None = None
     session_id: UUID | None = None
@@ -698,6 +711,8 @@ class SignalEvent(Contract):
     code: str | None = Field(default=None, max_length=80)
     message: str | None = Field(default=None, max_length=500)
 
+    draw_id: UUID | None = None
+    draw: PrizeDraw | None = None
     chat_input: ChatInput | None = None
     chat_update: ChatUpdate | None = None
 
@@ -718,6 +733,9 @@ class SignalEvent(Contract):
             "viewer.preference.updated": ("viewer_preference",),
             "commerce.purchase": ("purchase_request",),
             "commerce.receipt": ("purchase_receipt",),
+            "draw.join": ("draw_id",),
+            "draw.close": ("draw_id",),
+            "draw.update": ("draw",),
             "chat.send": ("chat_input",),
             "chat.update": ("chat_update",),
         }
