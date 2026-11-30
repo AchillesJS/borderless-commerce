@@ -6,8 +6,21 @@ import {
   type Page,
 } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 
+async function designCapture(page: Page, name: string) {
+  mkdirSync('../docs/screenshots', {recursive:true});
+  const size=page.viewportSize()!;
+  for(const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
+    await page.setViewportSize(viewport);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await page.evaluate(()=>{ if(document.activeElement instanceof HTMLElement)document.activeElement.blur(); window.scrollTo(0,0); });
+    const live = name==='viewer-live' || name==='studio-copilot';
+    await page.screenshot({path:`../docs/screenshots/${name}-${viewport.width===390?'mobile':'desktop'}.png`,fullPage:!live});
+    if(name==='studio-copilot') {await page.getByTestId('copilot-result').scrollIntoViewIfNeeded();await page.screenshot({path:`../docs/screenshots/studio-response-${viewport.width===390?'mobile':'desktop'}.png`});}
+  }
+  await page.setViewportSize(size);
+}
 async function observe(context: BrowserContext, viewer = false) {
   await context.addInitScript(
     ({ viewer }) => {
@@ -177,7 +190,7 @@ test("genuine commerce intelligence: Chinese reviews, private bilingual chat and
   const browser = await launch();
   try {
     const prep = await browser.newPage();
-    await prep.goto("http://127.0.0.1:5173/intelligence");
+    await prep.goto((process.env.BC_TEST_FRONTEND_ORIGIN || 'http://127.0.0.1:5173') + '/intelligence');
     await prep
       .getByLabel("Intelligence product", { exact: true })
       .selectOption(product.id);
@@ -191,6 +204,7 @@ test("genuine commerce intelligence: Chinese reviews, private bilingual chat and
     await expect(prep.getByTestId("analysis-report")).toContainText(
       "SYNTHETIC TEST REVIEWS",
     );
+    await designCapture(prep, "intelligence-results");
     const analysis = (
       await (
         await request.get(`/api/intelligence/products/${product.id}/analysis`)
@@ -219,7 +233,7 @@ test("genuine commerce intelligence: Chinese reviews, private bilingual chat and
     const sellerContext = await browser.newContext();
     await observe(sellerContext);
     const seller = await sellerContext.newPage();
-    await seller.goto("http://127.0.0.1:5173/studio");
+    await seller.goto((process.env.BC_TEST_FRONTEND_ORIGIN || 'http://127.0.0.1:5173') + '/studio');
     await seller.getByRole("button", { name: /Enable camera & mic/ }).click();
     await expect(
       seller.getByRole("button", { name: /Start stream/ }),
@@ -276,7 +290,7 @@ test("genuine commerce intelligence: Chinese reviews, private bilingual chat and
     );
     const questionTranslationMs = Date.now() - chatStarted;
     await expect(viewers[1].getByTestId("chat-history")).toHaveText(
-      "暂无消息 / No messages",
+      "No messages",
     );
     await expect(
       seller.getByLabel("Copilot question", { exact: true }),
@@ -293,6 +307,8 @@ test("genuine commerce intelligence: Chinese reviews, private bilingual chat and
       { timeout: 30000 },
     );
     const copilotMs = Date.now() - suggestStarted;
+    await designCapture(seller, "studio-copilot");
+    await designCapture(viewers[0], "viewer-live");
     await expect(seller.getByTestId("suggested-reply")).toContainText(
       evidence.factual_statement,
     );
@@ -324,7 +340,7 @@ test("genuine commerce intelligence: Chinese reviews, private bilingual chat and
       { timeout: 30000 },
     );
     await expect(viewers[1].getByTestId("chat-history")).toHaveText(
-      "暂无消息 / No messages",
+      "No messages",
     );
     await expect(seller.getByTestId("live-question-insights")).toContainText(
       "usage: 1",
@@ -341,7 +357,7 @@ test("genuine commerce intelligence: Chinese reviews, private bilingual chat and
     await expect(viewers[0].getByTestId("converted-price")).toHaveText(
       "RUB 123.40",
     );
-    await viewers[0].getByRole("button", { name: /Simulate purchase/ }).click();
+    await viewers[0].getByRole("button", { name: /Simulate purchase|发起模拟购买/ }).click();
     await expect(seller.getByTestId("seller-purchases")).toContainText(
       "SIMULATION",
     );
@@ -383,7 +399,7 @@ test("genuine commerce intelligence: Chinese reviews, private bilingual chat and
       fullPage: true,
     });
     // Preparation route shares grounding and explicit unknown behavior.
-    await prep.goto("http://127.0.0.1:5173/copilot");
+    await prep.goto((process.env.BC_TEST_FRONTEND_ORIGIN || 'http://127.0.0.1:5173') + '/copilot');
     await prep
       .getByLabel("Intelligence product", { exact: true })
       .selectOption(product.id);
@@ -399,6 +415,7 @@ test("genuine commerce intelligence: Chinese reviews, private bilingual chat and
       path: info.outputPath("copilot-insufficient-evidence.png"),
       fullPage: true,
     });
+    await designCapture(prep, "copilot-unknown");
     const speech = await Promise.all(
       viewers.map((p) => p.evaluate(() => (window as any).__speech)),
     );
@@ -434,7 +451,7 @@ test("genuine commerce intelligence: Chinese reviews, private bilingual chat and
     for (const p of viewers) {
       await expect(p.getByTestId("session-status")).toHaveText("ended");
       await expect(p.getByTestId("chat-history")).toHaveText(
-        "暂无消息 / No messages",
+        "No messages",
       );
     }
   } finally {
@@ -453,7 +470,7 @@ test("unavailable commerce provider preserves original chat, media and speech", 
     const sc = await browser.newContext();
     await observe(sc);
     const s = await sc.newPage();
-    await s.goto("http://127.0.0.1:5173/studio");
+    await s.goto((process.env.BC_TEST_FRONTEND_ORIGIN || 'http://127.0.0.1:5173') + '/studio');
     await s.getByRole("button", { name: /Enable camera & mic/ }).click();
     await expect(s.getByRole("button", { name: /Start stream/ })).toBeEnabled();
     await s.getByRole("button", { name: /Start stream/ }).click();

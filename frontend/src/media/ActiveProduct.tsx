@@ -1,20 +1,22 @@
+import { t, useLocale } from '../design/locale';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { LocalizedProduct, PriceQuote, ViewerPreference } from '../../../contracts/types';
 
 type Props={id:string|null;currency?:ViewerPreference['currency'];language?:ViewerPreference['display_language'];onPurchase?:(quote:PriceQuote)=>void;live?:boolean;pending?:boolean};
 export default function ActiveProduct({id,currency='CNY',language='zh-CN',onPurchase,live=false,pending=false}:Props){
+  useLocale();
   const [data,setData]=useState<LocalizedProduct|null>(null);
   const [error,setError]=useState('');
   const [quantity,setQuantity]=useState(1);
   const en=language==='en';
-  const label=(zh:string,english:string)=>en?english:`${zh} / ${english}`;
+  const label=(zh:string,english:string)=>en?english:zh;
   useEffect(()=>{setQuantity(1);},[id]);
   useEffect(()=>{
     setData(null);setError('');if(!id)return;
     const abort=new AbortController();
     fetch(`/api/localization/products/${id}?currency=${currency}&language=${language}&quantity=${quantity}`,{signal:abort.signal})
-      .then(async response=>{if(!response.ok)throw Error('商品信息不可用 / Product unavailable');const value=await response.json();if(!abort.signal.aborted)setData(value);})
+      .then(async response=>{if(!response.ok)throw Error(t("商品信息不可用 / Product unavailable"));const value=await response.json();if(!abort.signal.aborted)setData(value);})
       .catch(error=>{if(!abort.signal.aborted)setError(String(error));});
     return ()=>abort.abort();
   },[id,currency,language,quantity]);
@@ -45,10 +47,10 @@ export default function ActiveProduct({id,currency='CNY',language='zh-CN',onPurc
       <button disabled={!live || pending || !price.original_total || price.status==='unsupported_currency'} onClick={()=>onPurchase(price)}>{label('发起模拟购买','Simulate purchase')}</button>
       <p className="muted">{label('不收集买家个人信息，不产生付款或真实订单','No buyer personal data, payment or real order')}</p>
     </div>}
-    <dl><dt>{label('国家与地区','Country / region')}</dt><dd>{product.country_of_origin || unknown} · {product.region_of_origin || unknown}</dd><dt>{label('包装与数量','Packaging / quantity')}</dt><dd>{product.packaging || unknown} · {product.quantity || unknown}</dd></dl>
+    <details className="product-facts"><summary>{label('商品事实与合规记录','Product facts & compliance')}</summary><dl><dt>{label('国家与地区','Country / region')}</dt><dd>{product.country_of_origin || unknown} · {product.region_of_origin || unknown}</dd><dt>{label('包装与数量','Packaging / quantity')}</dt><dd>{product.packaging || unknown} · {product.quantity || unknown}</dd></dl>
     <h5>{label('商品特征（原文）','Characteristics (original facts)')}</h5>{Object.entries(product.characteristics).length?<dl>{Object.entries(product.characteristics).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>:<p>{unknown}</p>}
     <dl><dt>{label('商品资格','Eligibility')}</dt><dd>{statuses[compliance.eligibility_status]}</dd><dt>{label('主办方审批','Organizer approval')}</dt><dd>{statuses[compliance.organizer_approval_status]}</dd><dt>{label('零关税资格','Zero tariff')}</dt><dd>{statuses[compliance.zero_tariff_status]}</dd><dt>{label('海关合规','Customs')}</dt><dd>{statuses[compliance.customs_status]}</dd></dl>
-    <Link to={`/catalog/${id}`}>{label('查看来源与详情','Evidence & details')}</Link>
+    </details>{onPurchase ? <details><summary>{label('查看来源与详情','Evidence & details')}</summary>{detail.evidence.length?detail.evidence.map(item=><div className="source-record" key={item.id}><strong>{item.source_title}</strong><p>{item.factual_statement}</p><p>{item.verification_status} · {item.source_reference}</p>{item.synthetic&&<p>SYNTHETIC</p>}</div>):<p>{label('暂无证据','No evidence yet')}</p>}</details> : <Link to={`/catalog/${id}`}>{label('查看来源与详情','Evidence & details')}</Link>}
 
   </aside>;
 }

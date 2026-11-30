@@ -75,7 +75,7 @@ test('real media: independent viewers, video frames, audio RTP, products, lifecy
     const viewerContexts=await Promise.all([browser.newContext(),browser.newContext()]);
     for (const context of viewerContexts) await instrument(context,true);
     const viewers=await Promise.all(viewerContexts.map(c=>c.newPage()));
-    const base='http://127.0.0.1:5173';
+    const base=(process.env.BC_TEST_FRONTEND_ORIGIN || 'http://127.0.0.1:5173');
     const fixture=JSON.parse(readFileSync('../backend/tests/fixtures/synthetic-products.json','utf8'))[0];
     const products=[{...fixture,id:randomUUID(),localized_names:{'zh-CN':'合成媒体测试商品 A'}},{...fixture,id:randomUUID(),localized_names:{'zh-CN':'合成媒体测试商品 B'}}];
     expect((await request.post('/api/imports/products',{data:products})).status()).toBe(201);
@@ -98,6 +98,16 @@ test('real media: independent viewers, video frames, audio RTP, products, lifecy
     await seller.getByLabel('Select product',{exact:true}).selectOption(products[0].id);
     for (const viewer of viewers) await expect(viewer.getByTestId('active-product')).toContainText('合成媒体测试商品 A');
     const before=await Promise.all(viewers.map(sample));
+    // Changing interface labels must preserve the live session, tracks and draft ownership.
+    await seller.getByLabel('Interface language').selectOption('zh-CN');
+    await expect(seller.getByTestId('session-status')).toHaveText('live');
+    await seller.getByLabel('Interface language').selectOption('en');
+    await viewers[0].getByLabel('Interface language').selectOption('zh-CN');
+    await expect(viewers[0].getByTestId('session-status')).toHaveText('live');
+    await viewers[0].getByLabel('Interface language').selectOption('en');
+    const relabeled=await Promise.all(viewers.map(sample));
+    for(let i=0;i<2;i++){expect(relabeled[i].pcs).toBe(before[i].pcs);expect(relabeled[i].tracks).toEqual(before[i].tracks);}
+
     await seller.getByLabel('Select product',{exact:true}).selectOption(products[1].id);
     for (const viewer of viewers) await expect(viewer.getByTestId('active-product')).toContainText('合成媒体测试商品 B');
     const after=await Promise.all(viewers.map(sample));
@@ -203,7 +213,7 @@ test('host hardware smoke and optional recorder capability probe', async({},info
   try {
     const context=await browser.newContext({permissions:['camera','microphone']});
     const page=await context.newPage();
-    await page.goto('http://127.0.0.1:5173/studio');
+    await page.goto((process.env.BC_TEST_FRONTEND_ORIGIN || 'http://127.0.0.1:5173') + '/studio');
     const result=await page.evaluate(async()=>{
       const formats=['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/mp4;codecs=avc1.42E01E,mp4a.40.2'];
       const recorder=Object.fromEntries(formats.map(type=>[type,!!window.MediaRecorder?.isTypeSupported(type)]));
@@ -226,7 +236,7 @@ test('seller socket loss and device-ended signal release all resources', async()
   try {
     const context=await browser.newContext(); await instrument(context);
     const seller=await context.newPage();
-    await seller.goto('http://127.0.0.1:5173/studio');
+    await seller.goto((process.env.BC_TEST_FRONTEND_ORIGIN || 'http://127.0.0.1:5173') + '/studio');
     await seller.getByRole('button',{name:/Enable camera & mic/}).click();
     await expect(seller.getByRole('button',{name:/Start stream/})).toBeEnabled();
     await seller.getByRole('button',{name:/Start stream/}).click();
