@@ -1,0 +1,23 @@
+:root {
+  --forest:#163E34;
+  --ivory:#F3F1E9;
+  --sage:#CEDFBA;
+  --ink:#202522;
+  --earth:#B58B60;
+  --paper:#fbfaf6;
+  --line:#d6d8cc;
+  --muted:#5e685e;
+  --font-ui:Inter,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+  --font-editorial:Georgia,"Songti SC","Noto Serif CJK SC",serif;
+  --text-xs:12px;
+  --text-sm:14px;
+  --text-md:16px;
+  --space-1:4px;
+  --space-2:8px;
+  --space-3:12px;
+  --space-4:16px;
+  --space-6:24px;
+  --space-8:32px;
+  --space-10:40px;
+  --radius:4px
+}

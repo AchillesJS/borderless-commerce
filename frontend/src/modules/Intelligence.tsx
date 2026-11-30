@@ -1,3 +1,5 @@
+import { AnalysisProgress } from '../design/UI';
+import { t, useLocale } from '../design/locale';
 import { useEffect, useRef, useState } from "react";
 import type { AnalysisStatus } from "../../../contracts/types";
 import ProductPicker from "../intelligence/ProductPicker";
@@ -5,6 +7,7 @@ import { api } from "../intelligence/api";
 import Readiness from "../intelligence/Readiness";
 
 export default function Intelligence() {
+  useLocale();
   const [product, setProduct] = useState(""),
     [status, setStatus] = useState<AnalysisStatus | null>(null),
     [error, setError] = useState(""),
@@ -78,48 +81,42 @@ export default function Intelligence() {
   return (
     <section>
       <span className="eyebrow">COMMERCE INTELLIGENCE</span>
-      <h2>市场洞察 / Intelligence</h2>
+      <h2>{t("市场洞察 / Intelligence")}</h2>
       <p>
-        从已导入评论提取定性观察；计数来自实际样本，不代表中国市场。 /
-        Qualitative interpretations of imported reviews; counts describe this
-        sample only.
-      </p>
+        {t("从已导入评论提取定性观察；计数来自实际样本，不代表中国市场。 / Qualitative interpretations of imported reviews; counts describe this sample only.")}</p>
       <Readiness refresh={status?.state} />
       <ProductPicker value={product} onChange={setProduct} />
       <button onClick={() => void start()} disabled={!product || running}>
-        {running ? "分析中 / Analyzing…" : "开始或重新分析 / Analyze reviews"}
+        {running ? t("分析中 / Analyzing…") : t("开始或重新分析 / Analyze reviews")}
       </button>
       {error && <p role="alert">{error}</p>}
       {status && (
         <p data-testid="analysis-status">
-          {status.state} · {status.completed}/{status.total}
+          {status.state} · {status.completed}/{status.total}<AnalysisProgress completed={status.completed} total={status.total}/>
         </p>
       )}
       {status?.error && <p role="alert">{status.error}</p>}
       {status?.state === "stale" && (
         <p role="alert">
-          评论集已变化，旧结果不再有效，请重新分析。 / Review dataset changed;
-          reanalyze before using results.
-        </p>
+          {t("评论集已变化，旧结果不再有效，请重新分析。 / Review dataset changed; reanalyze before using results.")}</p>
       )}
       {report && (
         <div data-testid="analysis-report">
           <h3>
-            已分析样本 / Analyzed sample:{" "}
+            {t("已分析样本 / Analyzed sample:")}{" "}
             <strong data-testid="sample-size">{report.sample_size}</strong>
           </h3>
           <p className="badge">
             {report.synthetic
-              ? "合成测试评论 / SYNTHETIC TEST REVIEWS"
-              : "导入评论，来源不自动核验 / Imported reviews; sources not automatically verified"}
+              ? t("合成测试评论 / SYNTHETIC TEST REVIEWS")
+              : t("导入评论，来源不自动核验 / Imported reviews; sources not automatically verified")}
           </p>
           {!report.sample_size && (
             <p>
-              没有评论，未运行模型。 / No reviews; no model inference was run.
-            </p>
+              {t("没有评论，未运行模型。 / No reviews; no model inference was run.")}</p>
           )}
           <p>
-            整体情绪（模型标签多数） / Overall sentiment: {report.sentiment}
+            {t("整体情绪（模型标签多数） / Overall sentiment:")}{report.sentiment}
           </p>
           <div className="sentiment-chart" aria-label="Sentiment distribution">
             {Object.entries(report.distribution).map(([name, count]) => (
@@ -135,12 +132,12 @@ export default function Intelligence() {
               </div>
             ))}
           </div>
-          <h3>讨论的商品方面 / Discussed aspects</h3>
+          <h3>{t("讨论的商品方面 / Discussed aspects")}</h3>
           <table>
             <thead>
               <tr>
-                <th>方面 / Aspect</th>
-                <th>支持评论 / Supporting reviews</th>
+                <th>{t("方面 / Aspect")}</th>
+                <th>{t("支持评论 / Supporting reviews")}</th>
               </tr>
             </thead>
             <tbody>
@@ -156,9 +153,9 @@ export default function Intelligence() {
                 ))}
             </tbody>
           </table>
-          <h3>发现、需求与销售策略 / Findings, needs and sales strategy</h3>
+          <h3>{t("发现、需求与销售策略 / Findings, needs and sales strategy")}</h3>
           {!report.insights.length && (
-            <p>没有可支持的发现 / No supported findings</p>
+            <p>{t("没有可支持的发现 / No supported findings")}</p>
           )}
           {report.insights.map((insight, index) => (
             <article className="insight" key={index}>
@@ -172,13 +169,12 @@ export default function Intelligence() {
                 %
               </p>
               {insight.interpretations.map((text, i) => (
-                <p key={i}>模型解读 / Model interpretation: {text}</p>
+                <p key={i}>{t("模型解读 / Model interpretation:")}{text}</p>
               ))}
               <p>{insight.recommendation}</p>
               <details>
                 <summary>
-                  查看支持评论 / Inspect supporting reviews (
-                  {insight.supporting_count})
+                  {t("查看支持评论 / Inspect supporting reviews (")}{insight.supporting_count})
                 </summary>
                 {insight.excerpts.map((excerpt) => {
                   const review = report.reviews.find(
@@ -191,7 +187,7 @@ export default function Intelligence() {
                         {review?.source}
                         {review?.synthetic ? " · SYNTHETIC" : ""}
                       </p>
-                      <p>摘录 / Excerpt: {excerpt.text}</p>
+                      <p>{t("摘录 / Excerpt:")}{excerpt.text}</p>
                       <blockquote>{review?.text}</blockquote>
                     </div>
                   );
@@ -202,8 +198,7 @@ export default function Intelligence() {
           ))}
           <details>
             <summary>
-              全部评论与情绪 / All reviews and individual sentiment
-            </summary>
+              {t("全部评论与情绪 / All reviews and individual sentiment")}</summary>
             {report.reviews.map((r) => (
               <article className="source-record" key={r.id}>
                 <p>

@@ -1,3 +1,4 @@
+import { t, useLocale } from '../design/locale';
 import { useEffect, useState } from "react";
 import type { ChatInput, ChatUpdate } from "../../../contracts/types";
 import CopilotPanel from "./CopilotPanel";
@@ -20,6 +21,7 @@ export default function LiveCommerce({
     replyTo: string | null,
   ) => string | undefined;
 }) {
+  useLocale();
   const [text, setText] = useState(""),
     [language, setLanguage] = useState<ChatInput["language"]>(
       role === "seller" ? "en" : "zh-CN",
@@ -43,7 +45,7 @@ export default function LiveCommerce({
     const timer = setTimeout(() => {
       setPending(null);
       setDeliveryError(
-        "未收到送达确认，草稿已保留 / No delivery confirmation; draft retained",
+        t("未收到送达确认，草稿已保留 / No delivery confirmation; draft retained"),
       );
     }, 5000);
     return () => clearTimeout(timer);
@@ -61,30 +63,29 @@ export default function LiveCommerce({
     .slice(-6)
     .map((m) => m.text);
   return (
-    <div className="live-commerce">
-      <h3>双语文字交流 / Bilingual text chat</h3>
+    <div className={`live-commerce ${role === "seller" ? "seller-commerce" : ""}`}>
+      <div className="conversation">
+      <h3>{t("双语文字交流 / Bilingual text chat")}</h3>
       <p className="muted">
-        原文与机器译文分开展示；仅卖家与对应观众可见。 / Original and machine
-        translation shown separately; private seller/viewer conversation.
-      </p>
+        {t("原文与机器译文分开展示；仅卖家与对应观众可见。 / Original and machine translation shown separately; private seller/viewer conversation.")}</p>
       <div
         className="chat-history"
         data-testid="chat-history"
         aria-live="polite"
       >
-        {!chat?.messages.length && <p>暂无消息 / No messages</p>}
+        {!chat?.messages.length && <p>{t("暂无消息 / No messages")}</p>}
         {chat?.messages.map((m) => (
           <article key={m.id} data-testid={`chat-message-${m.id}`}>
             <strong>
-              {m.role === "seller" ? "卖家 / Seller" : "观众 / Viewer"}
+              {m.role === "seller" ? t("卖家 / Seller") : t("观众 / Viewer")}
             </strong>{" "}
             · <time dateTime={m.created_at}>{m.created_at}</time>
             <p className="chat-original">
-              原文 / Original ({m.language}): {m.text}
+              {t("原文 / Original (")}{m.language}): {m.text}
             </p>
             {m.translated_text && (
               <p className="chat-translation">
-                机器译文 / Translation ({m.target_language}):{" "}
+                {t("机器译文 / Translation (")}{m.target_language}):{" "}
                 {m.translated_text}
               </p>
             )}
@@ -96,8 +97,7 @@ export default function LiveCommerce({
             </small>
             {m.translation_error && (
               <p role="status">
-                翻译不可用，保留原文 / Translation unavailable; original
-                retained: {m.translation_error}
+                {t("翻译不可用，保留原文 / Translation unavailable; original retained:")}{m.translation_error}
               </p>
             )}
           </article>
@@ -105,13 +105,12 @@ export default function LiveCommerce({
       </div>
       {role === "seller" && (
         <label>
-          回复对象 / Reply to question
-          <select
+          {t("回复对象 / Reply to question")}<select
             aria-label="Reply to question"
             value={question?.id || "manual"}
             onChange={(e) => setSelected(e.target.value)}
           >
-            <option value="manual">手动准备问题 / Manual preparation</option>
+            <option value="manual">{t("手动准备问题 / Manual preparation")}</option>
             {questions.map((q) => (
               <option key={q.id} value={q.id}>
                 {q.text.slice(0, 80)}
@@ -121,8 +120,7 @@ export default function LiveCommerce({
         </label>
       )}
       <label>
-        消息语言 / Message language
-        <select
+        {t("消息语言 / Message language")}<select
           aria-label="Chat language"
           value={language}
           onChange={(e) => setLanguage(e.target.value as ChatInput["language"])}
@@ -132,7 +130,7 @@ export default function LiveCommerce({
         </select>
       </label>
       <label>
-        {role === "seller" ? "回复草稿 / Reply draft" : "消息 / Message"}
+        {role === "seller" ? t("回复草稿 / Reply draft") : t("消息 / Message")}
         <textarea
           aria-label="Chat message"
           disabled={!!pending}
@@ -160,13 +158,13 @@ export default function LiveCommerce({
         }}
       >
         {role === "seller"
-          ? "审核后发送 / Send message"
-          : "发送消息 / Send message"}
+          ? t("审核后发送 / Send message")
+          : t("发送消息 / Send message")}
       </button>
       {error && <p role="alert">{error}</p>}
       {deliveryError && <p role="alert">{deliveryError}</p>}
-      {role === "seller" && (
-        <>
+      </div>{role === "seller" && (
+        <aside className="assistance">
           <CopilotPanel
             productId={productId}
             question={question}
@@ -177,12 +175,12 @@ export default function LiveCommerce({
             }}
           />
           <details open>
-            <summary>现场问题洞察 / Live question insights</summary>
+            <summary>{t("现场问题洞察 / Live question insights")}</summary>
             {chat?.insights ? (
               <div data-testid="live-question-insights">
                 <p>
-                  实际保留观众消息 / Retained viewer messages:{" "}
-                  {chat.insights.viewer_message_count} · 已分类 / Classified:{" "}
+                  {t("实际保留观众消息 / Retained viewer messages:")}{" "}
+                  {chat.insights.viewer_message_count} {t("· 已分类 / Classified:")}{" "}
                   {chat.insights.classified_count}
                 </p>
                 {Object.entries(chat.insights.topic_counts).map(
@@ -198,10 +196,10 @@ export default function LiveCommerce({
                 <small>{chat.insights.limitation}</small>
               </div>
             ) : (
-              <p>没有可统计的问题 / No received questions to count</p>
+              <p>{t("没有可统计的问题 / No received questions to count")}</p>
             )}
           </details>
-        </>
+        </aside>
       )}
     </div>
   );

@@ -33,7 +33,7 @@ test('localized commerce: exact independent prices and simulation with native me
     const b={...template,id:randomUUID(),name:'SYNTHETIC ORIGINAL B',currency:'USD',price_minor:1001,localized_names:{'zh-CN':'合成商业测试商品 B'}};
     expect((await request.post('/api/imports/products',{data:[a,b]})).status()).toBe(201);
     const sellerContext=await browser.newContext();await instrument(sellerContext);const seller=await sellerContext.newPage();
-    await seller.goto('http://127.0.0.1:5173/studio');await seller.getByRole('button',{name:/Enable camera & mic/}).click();
+    await seller.goto((process.env.BC_TEST_FRONTEND_ORIGIN || 'http://127.0.0.1:5173') + '/studio');await seller.getByRole('button',{name:/Enable camera & mic/}).click();
     await expect(seller.getByRole('button',{name:/Start stream/})).toBeEnabled();await seller.getByLabel('Select product',{exact:true}).selectOption(a.id);
     await seller.getByRole('button',{name:/Start stream/}).click();await expect(seller.getByTestId('session-status')).toHaveText('live');
     const url=(await seller.getByTestId('join-link').getAttribute('href'))!;
