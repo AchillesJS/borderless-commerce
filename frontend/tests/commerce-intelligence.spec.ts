@@ -9,15 +9,15 @@ import { randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 
 async function designCapture(page: Page, name: string) {
-  mkdirSync('../docs/screenshots', {recursive:true});
+  mkdirSync('../artifacts/task010a/screenshots', {recursive:true});
   const size=page.viewportSize()!;
   for(const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
     await page.setViewportSize(viewport);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     await page.evaluate(()=>{ if(document.activeElement instanceof HTMLElement)document.activeElement.blur(); window.scrollTo(0,0); });
     const live = name==='viewer-live' || name==='studio-copilot';
-    await page.screenshot({path:`../docs/screenshots/${name}-${viewport.width===390?'mobile':'desktop'}.png`,fullPage:!live});
-    if(name==='studio-copilot') {await page.getByTestId('copilot-result').scrollIntoViewIfNeeded();await page.screenshot({path:`../docs/screenshots/studio-response-${viewport.width===390?'mobile':'desktop'}.png`});}
+    await page.screenshot({path:`../artifacts/task010a/screenshots/${name}-${viewport.width===390?'mobile':'desktop'}.png`,fullPage:!live});
+    if(name==='studio-copilot') {await page.getByTestId('copilot-result').scrollIntoViewIfNeeded();await page.screenshot({path:`../artifacts/task010a/screenshots/studio-response-${viewport.width===390?'mobile':'desktop'}.png`});}
   }
   await page.setViewportSize(size);
 }

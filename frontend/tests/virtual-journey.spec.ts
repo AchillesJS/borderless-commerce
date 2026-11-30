@@ -71,7 +71,7 @@ test('virtual journey: actual remote pixels, stable native tracks, draw, product
     const fixture=JSON.parse(readFileSync('../backend/tests/fixtures/synthetic-products.json','utf8'))[0];
     const products=[{...fixture,id:randomUUID()},{...fixture,id:randomUUID()}];
     expect((await request.post('/api/imports/products',{data:products})).status()).toBe(201);
-    await seller.goto('http://127.0.0.1:5173/studio');await seller.getByRole('button',{name:/Enable camera & mic/}).click();
+    await seller.goto((process.env.BC_TEST_FRONTEND_ORIGIN || 'http://127.0.0.1:5173') + '/studio');await seller.getByRole('button',{name:/Enable camera & mic/}).click();
     await expect(seller.getByRole('button',{name:/Start stream/})).toBeEnabled();await seller.getByRole('button',{name:/Start stream/}).click();
     await seller.getByLabel('Select product',{exact:true}).selectOption(products[0].id);
     await viewer.goto((await seller.getByTestId('join-link').getAttribute('href'))!);await viewer.getByRole('button',{name:/Join stream/}).click();await ready(viewer);
@@ -97,8 +97,13 @@ test('virtual journey: actual remote pixels, stable native tracks, draw, product
     await expect.poll(()=>viewer.getByTestId('remote-video').evaluate((v:HTMLVideoElement)=>{const c=document.createElement('canvas');c.width=1280;c.height=720;const x=c.getContext('2d')!;x.drawImage(v,0,0,1280,720);const p=x.getImageData(1100,100,1,1).data;return p[0]>180 && p[1]<60 && p[2]>150;})).toBe(false);
     await expect.poll(()=>seller.getByTestId('broadcast-preview').evaluate((v:HTMLVideoElement)=>v.paused)).toBe(false);
     await expect(seller.getByRole('button',{name:/Play audio & video/})).toHaveCount(0);
-    await seller.screenshot({path:info.outputPath('studio-synthetic-pip.png'),fullPage:true});
-    await viewer.screenshot({path:info.outputPath('remote-synthetic-scene.png'),fullPage:true});
+    await seller.setViewportSize({width:1440,height:1000});
+    await seller.locator('[data-integration-slot="scenes"]').scrollIntoViewIfNeeded();
+    await seller.evaluate(()=>{if(document.activeElement instanceof HTMLElement)document.activeElement.blur();});
+    await seller.screenshot({path:info.outputPath('studio-synthetic-pip.png')});
+    await viewer.setViewportSize({width:1440,height:1000});
+    await viewer.getByTestId('remote-video').scrollIntoViewIfNeeded();
+    await viewer.screenshot({path:info.outputPath('remote-synthetic-scene.png')});
     if(process.env.SPEECH_REAL==='1')await expect.poll(()=>viewer.evaluate(()=>(window as any).__subs.length),{timeout:20000}).toBeGreaterThan(subCount);
     expect(await seller.evaluate(()=>(window as any).__offers)).toBe(1);
     if(process.env.SPEECH_REAL==='1')expect(await viewer.evaluate(()=>(window as any).__subs.some((s:any)=>s.target_language==='zh-CN' && /[\u3400-\u9fff]/.test(s.translated_text)))).toBe(true);

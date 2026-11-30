@@ -1,22 +1,13 @@
-# TASK-009 screenshots
+# Integrated alpha screenshots
 
-Actual Chrome captures. Desktop: 1440×1000; mobile: 390×844. Static screens use full-page captures; active-video screens and integrated response details use viewport captures to avoid live-video compositor tiling artifacts. All merchandise, reviews, rates, speech and video inputs shown here are explicitly synthetic test fixtures, not real business activity. Analysis, translation and Copilot outputs use genuine installed local models.
+Seven actual Chrome captures from TASK-010A on 2026-11-30. All products, reviews, rates, camera video, speech and scenes are explicitly synthetic demonstration inputs in isolated test stores. Analysis, translation and Copilot use genuine local models. No real sales, prizes, private research or personal media are shown. The spoken shirt/$20 fixture does not describe the catalog product.
 
-| Screen | Desktop | Mobile |
-| --- | --- | --- |
-| Overview | [View](overview-desktop.png) | [View](overview-mobile.png) |
-| Intelligence preparation | [View](intelligence-desktop.png) | [View](intelligence-mobile.png) |
-| Studio preparation | [View](studio-desktop.png) | [View](studio-mobile.png) |
-| Copilot preparation | [View](copilot-desktop.png) | [View](copilot-mobile.png) |
-| Product Catalog | [View](catalog-desktop.png) | [View](catalog-mobile.png) |
-| Product detail | [View](product-detail-desktop.png) | [View](product-detail-mobile.png) |
-| Independent viewer preparation | [View](viewer-desktop.png) | [View](viewer-mobile.png) |
-| Genuine analysis results | [View](intelligence-results-desktop.png) | [View](intelligence-results-mobile.png) |
-| Live Studio | [View](studio-copilot-desktop.png) | [View](studio-copilot-mobile.png) |
-| Integrated Copilot response | [View](studio-response-desktop.png) | [View](studio-response-mobile.png) |
-| Live viewer | [View](viewer-live-desktop.png) | [View](viewer-live-mobile.png) |
-| Unknown-information Copilot | [View](copilot-unknown-desktop.png) | [View](copilot-unknown-mobile.png) |
+- [Overview](overview-desktop.png): counts describe loaded synthetic test records.
+- [Intelligence](intelligence-results-desktop.png): genuine model analysis of synthetic reviews; full-page capture.
+- [Studio journey controls and composed preview](studio-journey.png): synthetic scene and presenter PiP.
+- [Independent remote scene](viewer-journey.png): actual received video and translated subtitles.
+- [Seller-reviewed Copilot](studio-response-desktop.png): grounded test evidence and explicit send controls.
+- [Catalog](catalog-desktop.png): synthetic records, missing photography truthfully labeled.
+- [Mobile viewer](viewer-live-mobile.png): 390×844, actual test media and subtitles.
 
-[Chinese Studio, mobile](studio-chinese-mobile.png).
-
-The main interface language and viewer product/subtitle languages can differ intentionally. Missing photography is shown as missing; the animated green video is Chrome’s test-camera source.
+Other captures are desktop Chrome. Active-video scenes use viewport captures to reduce Chrome full-page video tiling. Static analysis uses a full-page image. Local ephemeral session IDs are not credentials. Historical TASK-009 screenshots remain in commit `7a7a5e7`; routine generated screenshots now go to ignored artifacts, never automatically into documentation.

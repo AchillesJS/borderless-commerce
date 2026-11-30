@@ -1097,3 +1097,14 @@ progress {
 
 
 .video-stage>p {position:absolute;inset:0;display:grid;place-items:center;margin:0;pointer-events:none}
+
+/* Integrated scene and draw panels share workspace tokens. */
+.integration-slots > div { min-width: 0; }
+.studio-page fieldset, .viewer-page fieldset {
+  min-width: 0; margin: 20px 0; padding: 20px;
+  border: 1px solid var(--line); border-radius: 4px;
+}
+.studio-page legend, .viewer-page legend { padding: 0 8px; font-weight: 600; }
+.studio-page input[type=file] { max-width: 100%; width: 100%; }
+.studio-page fieldset p, .viewer-page fieldset p { overflow-wrap: anywhere; }
+.studio-page fieldset button, .viewer-page fieldset button { margin: 4px; }
