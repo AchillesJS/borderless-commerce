@@ -40,7 +40,7 @@ test('genuine local speech: English and Chinese subtitles while native WebRTC co
     '--autoplay-policy=no-user-gesture-required','--disable-background-networking']});
   try{
     const sellerContext=await browser.newContext();await instrument(sellerContext);
-    const seller=await sellerContext.newPage();await seller.goto('http://127.0.0.1:5173/studio');
+    const seller=await sellerContext.newPage();await seller.goto((process.env.BC_TEST_FRONTEND_ORIGIN || 'http://127.0.0.1:5173') + '/studio');
     await seller.getByRole('button',{name:/Enable camera & mic/}).click();
     await expect(seller.getByRole('button',{name:/Start stream/})).toBeEnabled();
     await seller.getByRole('button',{name:/Start stream/}).click();
@@ -110,7 +110,7 @@ test('unavailable real provider leaves native media and product controls operati
     const sellerContext=await browser.newContext();await instrument(sellerContext);
     const viewerContext=await browser.newContext();await instrument(viewerContext,true);
     const seller=await sellerContext.newPage(),viewer=await viewerContext.newPage();
-    await seller.goto('http://127.0.0.1:5173/studio');await seller.getByRole('button',{name:/Enable camera & mic/}).click();
+    await seller.goto((process.env.BC_TEST_FRONTEND_ORIGIN || 'http://127.0.0.1:5173') + '/studio');await seller.getByRole('button',{name:/Enable camera & mic/}).click();
     await expect(seller.getByRole('button',{name:/Start stream/})).toBeEnabled();await seller.getByRole('button',{name:/Start stream/}).click();
     await expect(seller.getByTestId('session-status')).toHaveText('live');
     await viewer.goto((await seller.getByTestId('join-link').getAttribute('href'))!);await viewer.getByRole('button',{name:/Join stream/}).click();

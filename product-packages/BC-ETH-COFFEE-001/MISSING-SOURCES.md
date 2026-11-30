@@ -1,0 +1,8 @@
+# Missing source materials — DATA-001
+
+1. **JD price/listing proof:** original dated screenshot, exact listing URL/SKU/seller, selected 250 g ground variant, and readable reference/promotional price plus new-customer conditions/validity. No screenshot or URL is currently supplied.
+2. **Product identity/specifications:** actual front/back label or supplier specification confirming brand, brand-company relationship, actual manufacturer, species, roast, form, net weight, shelf-life/storage terms and batch/production/expiry identifiers.
+3. **Origin and compliance:** product/batch traceability and origin documentation; supported HS classification, applicable destination/regime/effective tariff basis and preferential conditions; batch eligibility and customs/import records. The proposed HS/0% statement is not confirmation.
+4. **Comparable research:** the 15 original review texts with source references, dates/languages/ratings when available, comparable-product/SKU identities, selection/comparability criteria, collection window, prior analysis method and actual outputs. No exact-product reviews are currently provided; do not relabel the comparables.
+5. **Virtual Journey:** sourced geographic and actual product-origin/production material; authentic relevant cultural information; attribution and permission-cleared images/video/maps. No cultural narrative, geographic coordinates or usable product image is currently supplied.
+6. **Competition decisions:** explicit organizer product-range approval and product eligibility confirmation, plus approval of this package for the intended local import. Until then all application compliance statuses remain unknown.

@@ -9,23 +9,23 @@ const reviews = readFileSync('../backend/tests/fixtures/synthetic-reviews.csv', 
 test('empty catalog, atomic imports, product details and provenance survive reload', async ({ page, request }) => {
   await page.goto('/catalog');
   await expect(page.getByRole('heading', { level: 2 })).toContainText('Product Catalog');
-  await expect(page.getByText('暂无商品 / No products yet')).toBeVisible();
+  await expect(page.getByText('No products yet')).toBeVisible();
   expect((await request.post('/api/imports/products', { data: products })).status()).toBe(201);
   expect((await request.post('/api/imports/evidence', { data: evidence })).status()).toBe(201);
   expect((await request.post('/api/imports/reviews', { data: reviews, headers: { 'Content-Type': 'text/csv' } })).status()).toBe(201);
   expect((await request.post('/api/imports/reviews', { data: reviews, headers: { 'Content-Type': 'text/csv' } })).status()).toBe(409);
   await page.reload();
-  await expect(page.getByText('合成测试数据 / Synthetic test data')).toBeVisible();
-  await expect(page.getByText(/评论 \/ Reviews: 1/)).toBeVisible();
-  await page.getByRole('link', { name: products[0].localized_names['zh-CN'], exact: true }).click();
+  await expect(page.getByText('Synthetic test data')).toBeVisible();
+  await expect(page.getByText(/Reviews: 1/)).toBeVisible();
+  await page.getByRole('link', { name: products[0].localized_names.en || products[0].name, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/catalog/${products[0].id}$`));
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(products[0].localized_names['zh-CN']);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(products[0].localized_names.en || products[0].name);
   await expect(page.getByText('SYNTHETIC characteristic')).toBeVisible();
   await expect(page.getByText(/1234 CNY/)).toBeVisible();
-  await expect(page.getByText('未核验 / Unverified', { exact: true })).toBeVisible();
-  await expect(page.getByText('合成证据 / Synthetic evidence')).toBeVisible();
-  await expect(page.getByText('评论数量 / Review count: 1')).toBeVisible();
-  await expect(page.getByText('未知 / Unknown', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Unverified', { exact: true })).toBeVisible();
+  await expect(page.getByText('Synthetic evidence')).toBeVisible();
+  await expect(page.getByText('Review count: 1')).toBeVisible();
+  await expect(page.getByText('Unknown', { exact: true }).first()).toBeVisible();
   await page.reload();
   await expect(page.getByText(evidence[0].source_reference, { exact: false })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('catalog-desktop.png'), fullPage: true });
@@ -33,7 +33,7 @@ test('empty catalog, atomic imports, product details and provenance survive relo
   await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expect(page.locator('header')).toHaveCount(1);
-  await page.getByRole('heading', { name: '合规状态 / Compliance status', exact: true }).scrollIntoViewIfNeeded();
+  await page.getByRole('heading', { name: 'Compliance status', exact: true }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: test.info().outputPath('catalog-mobile.png') });
   await page.getByRole('link', { name: /Back to catalog/ }).click();
   await expect(page.getByRole('heading', { level: 2 })).toContainText('Product Catalog');
@@ -43,7 +43,7 @@ test('empty catalog, atomic imports, product details and provenance survive relo
   product.currency = null;
   expect((await request.put(`/api/products/${product.id}`, { data: product })).status()).toBe(200);
   await page.reload();
-  await expect(page.getByText(/产地 \/ Origin: 未知/)).toContainText('未知 / Unknown');
+  await expect(page.getByText(/Origin: Unknown/)).toContainText('Unknown');
 });
 
 test('missing product has a useful error and a catalog return link', async ({ page }) => {

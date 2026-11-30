@@ -1,6 +1,30 @@
 # Borderless Commerce · 无界商贸
 
-TASK-006/008 adds a shared local Commerce Intelligence Engine, Chinese/English review analysis, evidence-grounded seller suggestions and genuine bidirectional text chat to the accepted audiovisual, speech, catalog and localization layers. This standalone modular monolith has no private-project dependencies. Intelligence, Studio, Live, Copilot and Product Catalog are functional within their documented scope. Model interpretations, verified source excerpts and sales suggestions stay separate; sellers explicitly send every reply. Normal data stores start empty, with no automatic fixture loading.
+![Borderless wordmark](frontend/public/brand/wordmark.svg)
+
+**Understand markets. Connect cultures. Sell without borders.**
+
+Borderless is a local-first AI-powered cross-border live commerce MVP. Sellers analyze product reviews, broadcast to independent viewers, and review evidence-grounded reply suggestions. Viewers choose their own subtitles, product language and currency, chat privately, and try explicitly simulated purchases and prize draws.
+
+The integrated application combines the accepted catalog, media, speech, localization and commerce baseline with Virtual Journey scene composition and the bilingual Borderless design system. Normal stores start empty. Local Qwen, Whisper and Marian inference requires separately downloaded models; model weights and private research originals are excluded from Git.
+
+### Application preview
+
+These Chrome captures use **synthetic demonstration products, reviews, rates, camera and speech** in isolated test stores. AI results use genuine local inference. Counts describe loaded test records, not business performance; purchases and prizes have no payment or real award.
+
+![Overview](docs/screenshots/overview-desktop.png)
+![Local review intelligence](docs/screenshots/intelligence-results-desktop.png)
+![Integrated Studio and broadcast controls](docs/screenshots/studio-journey.png)
+![Remote scene and presenter picture-in-picture](docs/screenshots/viewer-journey.png)
+![Seller-reviewed Copilot reply](docs/screenshots/studio-response-desktop.png)
+![Product Catalog](docs/screenshots/catalog-desktop.png)
+![Independent mobile viewer](docs/screenshots/viewer-live-mobile.png)
+
+### Architecture and stack
+
+React 19, TypeScript and Vite present the seller workspace and independent viewer. A single Python 3.12/FastAPI process owns catalog persistence in SQLite, WebSocket signaling/chat and bounded local inference. Shared Pydantic contracts generate JSON Schema and TypeScript. Native WebRTC carries composed Canvas video and the original microphone directly between local Chrome peers. Whisper/Marian supply speech and translation; MLX/Qwen supplies review intelligence and grounded seller assistance. No paid AI service is required.
+
+See [architecture](docs/architecture.md), [design system](docs/design-system.md), [Virtual Journey](docs/virtual-journey.md) and [final integration results](docs/task010a-integration-report.md).
 
 ## Requirements
 
@@ -39,7 +63,7 @@ cd frontend
 pnpm dev
 ```
 
-Open **http://127.0.0.1:5173**. The status should read “Backend & SQLite ready”. Visit `/intelligence`, `/studio`, `/live`, `/copilot`, and `/catalog`. The catalog shows an empty state until you create or import products; select a product to open `/catalog/<product-id>`. On Live, click **测试连接 / Send ping** to receive a pong through the Vite WebSocket proxy. Stop each server with Ctrl-C. Add `--reload` to the backend command for development if desired.
+Open **http://127.0.0.1:5173**. The Overview reports backend health and actual loaded catalog records. Visit `/intelligence`, `/studio`, `/live`, `/copilot`, and `/catalog`. The catalog shows an empty state until you create or import products; select a product to open `/catalog/<product-id>`. On Live, click **测试连接 / Send ping** to receive a pong through the Vite WebSocket proxy. Stop each server with Ctrl-C. Add `--reload` to the backend command for development if desired.
 
 ```sh
 curl --fail http://127.0.0.1:8000/api/health
@@ -150,7 +174,7 @@ Use the same startup commands above, with the optional `speech` extra for AI sub
 6. Choose quantity 1–99 and click **Simulate purchase**. Only the buyer and seller receive the scoped confirmation: **NO PAYMENT / no real sale**. There is no buyer information form or payment integration. An unknown canonical price disables the action. A changed product/rate quote is rejected; change currency/quantity or reload the card before retrying.
 7. Switch products during live speech. Cards/prices update while the same media tracks and inference pipeline continue. End releases the accepted media/speech resources and clears the ephemeral simulation ledger.
 
-[Localization guide](docs/localization.md) specifies import format, supported routes/exponents/rounding, image placement, stale policy and simulation limits. Its genuine-source probe is separate from automated synthetic-rate/product tests. Do not import automated-test fixtures into normal application data. Currency estimates establish neither final checkout price, shipping/taxes, tariff eligibility nor settlement. TASK-006/008 adds private bilingual text chat below. Russian subtitles and prize draws remain deferred.
+[Localization guide](docs/localization.md) specifies import format, supported routes/exponents/rounding, image placement, stale policy and simulation limits. Its genuine-source probe is separate from automated synthetic-rate/product tests. Do not import automated-test fixtures into normal application data. Currency estimates establish neither final checkout price, shipping/taxes, tariff eligibility nor settlement. TASK-006/008 adds private bilingual text chat below. Russian subtitles remain deferred. TASK-007 adds the session-scoped simulated prize draw described in [the Virtual Journey guide](docs/virtual-journey.md).
 
 ## Commerce Intelligence and seller Copilot (TASK-006/008)
 
@@ -181,7 +205,11 @@ COMMERCE_REAL=1 COMMERCE_FAILURE=1 SPEECH_REAL=1 HF_HUB_OFFLINE=1 PLAYWRIGHT_CHA
 COMMERCE_REAL=1 SPEECH_REAL=1 SPEECH_FAILURE=1 HF_HUB_OFFLINE=1 PLAYWRIGHT_CHANNEL=chrome pnpm test --grep 'unavailable real provider'
 ```
 
-These require the installed models and the existing generated intelligible speech fixture. Tests isolate synthetic review/product/evidence/rate records in temporary databases; they are not actual customer research. [Implementation report](docs/task006-008-implementation-report.md) records real versus mock results, observed latency, screenshots and known quality limits. No full redesign, Russian/Chinese-source speech expansion, autonomous selling or TASK-007/009 is included.
+These require the installed models and the existing generated intelligible speech fixture. Tests isolate synthetic review/product/evidence/rate records in temporary databases; they are not actual customer research. [Implementation report](docs/task006-008-implementation-report.md) records real versus mock results, observed latency, screenshots and known quality limits. Russian/Chinese-source speech expansion and autonomous selling remain outside the MVP.
+
+## Virtual Journey and simulated draw (TASK-007)
+
+Studio can explicitly import a reviewed product-associated scene manifest and broadcast local product/origin/process/cultural images, optionally with presenter picture-in-picture. The actual outgoing Canvas video track stays attached while scenes change; the original microphone, local speech adapter and subtitles continue. Return to camera or change products to clear the previous scene. Normal content starts empty; no cultural history or product research is generated. Seller-controlled simulated draws accept only explicit connected-viewer opt-ins, choose a random participant and clear on session end. See [interfaces/import instructions and TASK-009/010 integration](docs/virtual-journey.md) and [verification report](docs/task007-implementation-report.md).
 
 ## Product data and imports
 
@@ -197,7 +225,7 @@ Imports are atomic and insert-only. Duplicate IDs return 409 with no batch chang
 
 Existing TASK-001 databases upgrade automatically on startup without rewriting product documents. Stop the old server and make a private local backup of the database before upgrading; never commit it. Do not run old TASK-001 code against a v2 database. No downgrade is provided. Keep originals/provenance; legacy `verified_facts` are retained without automatic verification.
 
-Synthetic fixtures under `backend/tests/fixtures/` are **automated-test inputs only**. They are never loaded into the normal app. No actual product facts, prices, reviews, tariff decisions or organizer approvals are supplied by this repository. The catalog preserves canonical prices in integer minor units. Live product cards additionally format supported retail currencies and show separately labeled estimates; unknown prices remain unknown.
+Synthetic fixtures under `backend/tests/fixtures/` are **automated-test inputs only**. They are never loaded into the normal app. The separate [DATA-001 draft package](product-packages/BC-ETH-COFFEE-001/README.md) retains unverified supplied claims; it is not imported, verified research or organizer approval. The catalog preserves canonical prices in integer minor units. Live product cards additionally format supported retail currencies and show separately labeled estimates; unknown prices remain unknown.
 
 ## Shared contracts
 
@@ -219,12 +247,12 @@ Contracts cover products, evidence, cultural knowledge, compliance, reviews, cat
 - `backend/app/localization/`: explicit local rate registry, exact monetary conversion and localized product projections; no runtime rate network request.
 - `backend/app/catalog/`: shared product repository, atomic imports, and REST endpoints used across module boundaries.
 - `backend/app/database.py`: SQLite bootstrap, transactions, and non-destructive v1→v2 upgrade. Product, evidence, culture, compliance and review persistence; no ORM.
-- `frontend/src/modules/`: four independent route screens with a shared application shell.
+- `frontend/src/modules/`: seller routes with a shared application shell and a separate viewer layout.
 - `contracts/`: generated language-neutral schema and frontend types.
 - `backend/tests/`, `frontend/tests/`: backend integration and browser acceptance coverage.
 - [Commerce intelligence guide](docs/commerce-intelligence.md), [TASK-006/008 report](docs/task006-008-implementation-report.md), [TASK-005 report](docs/task005-implementation-report.md), [localization guide](docs/localization.md), [Architecture](docs/architecture.md), [contest and technical risks](docs/risks.md), [TASK-004 verification report](docs/task004-implementation-report.md), [speech guide](docs/speech-translation.md), [TASK-003 report](docs/task003-implementation-report.md), [TASK-002 report](docs/task002-implementation-report.md), [media/signaling guide](docs/media-signaling.md), [data/API guide](docs/product-data.md), [historical TASK-001 report](docs/implementation-report.md).
 
-No TTS, AI dubbing, fabricated research, real payments, authentication, media server, market inference, Copilot or external publishing is included. The UI is Chinese-first with English labels to support preparation; a Chinese presentation and organizer approval still require separate work.
+The interface defaults to English with a persistent Simplified Chinese option. TTS, AI dubbing, real payments/prizes, production authentication, media-server broadcasting and public hosting remain unimplemented. Physical-device, venue, other-browser and internet acceptance are unverified. Product facts, media rights and organizer eligibility require human review. This is an alpha local demonstration, not production-ready software. No open-source license has been granted; model attribution is documented separately.
 
 ## Troubleshooting
 

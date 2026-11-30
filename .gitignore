@@ -44,3 +44,8 @@ htmlcov/
 *.aiff
 *.wav
 artifacts/
+
+# Local integration worktrees and private research originals.
+.worktrees/
+private-source-materials/
+product-packages/**/private/

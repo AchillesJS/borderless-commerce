@@ -1527,6 +1527,67 @@
       "title": "PriceQuote",
       "type": "object"
     },
+    "PrizeDraw": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "participant_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 3,
+          "title": "Participant Ids",
+          "type": "array"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "simulated": {
+          "const": true,
+          "default": true,
+          "title": "Simulated",
+          "type": "boolean"
+        },
+        "state": {
+          "enum": [
+            "open",
+            "closed"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "winner_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Winner Id"
+        }
+      },
+      "required": [
+        "id",
+        "session_id",
+        "state",
+        "participant_ids",
+        "winner_id",
+        "simulated"
+      ],
+      "title": "PrizeDraw",
+      "type": "object"
+    },
     "Product": {
       "additionalProperties": false,
       "properties": {
@@ -2541,6 +2602,30 @@
           "default": null,
           "title": "Code"
         },
+        "draw": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PrizeDraw"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "draw_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Draw Id"
+        },
         "message": {
           "anyOf": [
             {
@@ -2749,7 +2834,11 @@
             "commerce.purchase",
             "commerce.receipt",
             "chat.send",
-            "chat.update"
+            "chat.update",
+            "draw.start",
+            "draw.join",
+            "draw.close",
+            "draw.update"
           ],
           "title": "Type",
           "type": "string"
@@ -2793,6 +2882,8 @@
         "purchase_receipt",
         "code",
         "message",
+        "draw_id",
+        "draw",
         "chat_input",
         "chat_update"
       ],
