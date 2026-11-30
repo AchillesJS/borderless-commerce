@@ -1,3 +1,5 @@
+import { JourneyCompositor } from './JourneyCompositor';
+import type { JourneyScene } from '../features/virtual-journey/manifest';
 import { SpeechAudio } from './SpeechAudio';
 import type { SpeechEvent, SubtitlePreference, SignalEvent, SessionSnapshot, ViewerPreference, SimulatedPurchase, SimulatedPurchaseRequest, PriceQuote, ChatInput, ChatUpdate } from '../../../contracts/types';
 
@@ -19,11 +21,14 @@ export interface MediaState {
   commerceError: string;
   chat: ChatUpdate | null;
   chatError: string;
+  draw: import('../../../contracts/types').PrizeDraw | null;
+  drawError: string;
 }
 
 // One instance per mounted route. No media/sockets are acquired in the constructor.
 export class MediaSession {
-  state: MediaState = { status: 'idle', error: '', snapshot: null, local: null, remote: null, connected: 0, speech:null, transcript:'', subtitle:'', speechLatency:null, speechError:'',purchase:null,purchases:[],purchasePending:false,commerceError:'',chat:null,chatError:'' };
+  state: MediaState = { status: 'idle', error: '', snapshot: null, local: null, remote: null, connected: 0, speech:null, transcript:'', subtitle:'', speechLatency:null, speechError:'',purchase:null,purchases:[],purchasePending:false,commerceError:'',chat:null,chatError:'',draw:null,drawError:'' };
+  private compositor: JourneyCompositor | null = null;
   private purchaseId='';
   private purchaseTimer?: ReturnType<typeof setTimeout>;
   private locale={currency:'CNY' as ViewerPreference['currency'],display_language:'zh-CN' as ViewerPreference['display_language'],revision:0};
@@ -77,6 +82,7 @@ export class MediaSession {
       local.getTracks().forEach(track => track.onended = () => {
         this.stop(); this.update({ status: 'error', error: '设备已移除或停止 / Media device removed or stopped' });
       });
+      try { this.compositor = new JourneyCompositor(local); } catch (e) { local.getTracks().forEach(t=>t.stop()); throw e; }
       this.update({ local, status: 'idle' });
     } catch (error) {
       if (this.disposed || generation !== this.generation) return;
@@ -128,7 +134,7 @@ export class MediaSession {
       if (this.role === 'viewer' && this.desired && this.retries < 3 && !this.disposed) {
         const delay = 1000 * 2 ** this.retries++;
         clearTimeout(this.subtitleTimer);clearTimeout(this.purchaseTimer);this.purchaseId='';
-        this.update({purchase:null,purchasePending:false,chat:null,chatError:''});
+        this.update({purchase:null,purchasePending:false,chat:null,chatError:'',draw:null,drawError:''});
         this.update({ status: 'reconnecting', remote: null, subtitle:'',transcript:'',speech:null, error: `正在重连 (${this.retries}/3) / Reconnecting` });
         this.retry = setTimeout(() => { this.retry = undefined; this.connect(); }, delay);
       } else {
@@ -138,6 +144,10 @@ export class MediaSession {
     };
   }
   private async receive(event: SignalEvent) {
+    if(event.type==='draw.update' && event.draw){
+      if(event.draw.session_id===this.state.snapshot?.session_id)this.update({draw:event.draw,drawError:''});
+      return;
+    }
     if(event.type==='chat.update' && event.chat_update){
       if(event.chat_update.session_id===this.state.snapshot?.session_id)this.update({chat:event.chat_update,chatError:''});
       return;
@@ -187,6 +197,7 @@ export class MediaSession {
       return;
     }
     if (event.type === 'error') {
+      if(event.code?.startsWith('draw_')){this.update({drawError:event.message || 'Draw unavailable'});return;}
       if(event.code?.startsWith('chat_')){this.update({chatError:event.message || 'Chat unavailable'});return;}
       if(event.code?.startsWith('commerce') || event.code?.startsWith('localization')){clearTimeout(this.purchaseTimer);this.update({commerceError:event.message || 'Simulation unavailable',purchasePending:false});return;}
       // A viewer can leave while its offer/candidates are still in flight.
@@ -216,7 +227,7 @@ export class MediaSession {
         }
       }
       if(this.role==='seller' && snapshot.state==='live' && !this.liveAt)this.liveAt=performance.now();
-      if(snapshot.product_id!==this.state.snapshot?.product_id){this.purchaseId='';clearTimeout(this.purchaseTimer);this.update({purchase:null,purchasePending:false,commerceError:''});}
+      if(snapshot.product_id!==this.state.snapshot?.product_id){void this.scene(null);this.purchaseId='';clearTimeout(this.purchaseTimer);this.update({purchase:null,purchasePending:false,commerceError:''});}
       this.update({ snapshot, status: snapshot.state, error: '' });
       if (snapshot.state === 'ended' || snapshot.state === 'stopping') {
         if (snapshot.state === 'ended') { this.stop(); this.update({status:'ended', snapshot}); }
@@ -229,7 +240,8 @@ export class MediaSession {
           if (this.disposed || !this.socket || !this.state.local) return;
           if (this.peers.has(id)) continue;
           const peer = this.makePeer(id);
-          this.state.local!.getTracks().forEach(track => peer.addTrack(track, this.state.local!));
+          const outgoing = new MediaStream([...this.compositor!.stream.getVideoTracks(), ...this.state.local!.getAudioTracks()]);
+          outgoing.getTracks().forEach(track => peer.addTrack(track, outgoing));
           await peer.setLocalDescription(await peer.createOffer());
           if (this.peers.get(id) !== peer) continue;
           this.send({type:'offer', target_id:id, sdp:peer.localDescription!.sdp});
@@ -306,6 +318,9 @@ export class MediaSession {
     clearTimeout(this.timers.get(id)); this.timers.delete(id);
   }
   private closePeers() { for (const id of this.peers.keys()) this.closePeer(id); this.pending.clear(); this.update({connected:0}); }
+  draw(action: 'start'|'join'|'close') { this.send({type: `draw.${action}`, draw_id:this.state.draw?.id}); }
+  broadcastVideo() { return this.compositor?.stream || null; }
+  async scene(scene: JourneyScene | null, pip = false) { await this.compositor?.select(scene,pip); }
   product(id: string) { this.send({type:'product', product_id:id || null}); }
   enableSpeech(enabled:boolean) {
     this.aiEnabled=enabled;this.audio?.stop();this.audio=null;
@@ -359,9 +374,10 @@ export class MediaSession {
     const socket = this.socket; this.socket = null;
     if (socket) { socket.onclose = null; socket.onerror = null; socket.onmessage = null; socket.onopen = null; socket.close(); }
     this.closePeers();
+    this.compositor?.dispose(); this.compositor=null;
     this.state.local?.getTracks().forEach(track => { track.onended = null; track.stop(); });
     this.state.remote?.getTracks().forEach(track => track.stop());
-    this.update({local:null, remote:null, connected:0, status:'ended', snapshot:null,speech:null,transcript:'',subtitle:'',speechLatency:null,speechError:'',purchase:null,purchases:[],purchasePending:false,commerceError:'',chat:null,chatError:''});
+    this.update({local:null, remote:null, connected:0, status:'ended', snapshot:null,speech:null,transcript:'',subtitle:'',speechLatency:null,speechError:'',purchase:null,purchases:[],purchasePending:false,commerceError:'',chat:null,chatError:'',draw:null,drawError:''});
   }
   end() { ++this.generation; this.stop(); }
   dispose() { this.disposed = true; this.end(); }

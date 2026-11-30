@@ -573,6 +573,16 @@ export type Sdpmlineindex = number | null;
 export type Sdpmid = string | null;
 export type Usernamefragment = string | null;
 export type Code1 = string | null;
+export type Id9 = string;
+/**
+ * @maxItems 3
+ */
+export type ParticipantIds = [] | [string] | [string, string] | [string, string, string];
+export type SessionId5 = string;
+export type Simulated = true;
+export type State2 = "open" | "closed";
+export type WinnerId = string | null;
+export type DrawId = string | null;
 export type Message1 = string | null;
 export type PeerId = string | null;
 export type ProductId11 = string | null;
@@ -581,7 +591,7 @@ export type PaymentOccurred = false;
 export type ProductId12 = string;
 export type Quantity2 = number;
 export type RequestId = string;
-export type SessionId5 = string;
+export type SessionId6 = string;
 export type Simulation = true;
 export type ViewerId1 = string;
 export type Currency2 = "CNY" | "USD" | "RUB" | "EUR" | "JPY" | "KWD";
@@ -593,19 +603,19 @@ export type RequestId1 = string;
 export type Role1 = ("seller" | "viewer") | null;
 export type Sdp = string | null;
 export type SenderId1 = string | null;
-export type SessionId6 = string | null;
+export type SessionId7 = string | null;
 export type SpeechCapability = string | null;
 export type Enabled = boolean;
 export type Muted = boolean;
 export type SourceLanguage = "en";
 export type Generation2 = number;
 export type PreferenceRevision = number | null;
-export type SessionId7 = string;
+export type SessionId8 = string;
 export type LoadMs1 = number | null;
 export type Message2 = string;
 export type Provider3 = string;
 export type QueueDepth = number;
-export type State2 = "disabled" | "initializing" | "ready" | "processing" | "degraded" | "error";
+export type State3 = "disabled" | "initializing" | "ready" | "processing" | "degraded" | "error";
 export type Targets = ("en" | "zh-CN")[];
 export type WarmupMs = number | null;
 export type CaptureEndMs1 = number;
@@ -617,7 +627,7 @@ export type RecognitionMs = number;
 export type RecognizedAt = string;
 export type SegmentId = string;
 export type Sequence2 = number;
-export type SessionId8 = string;
+export type SessionId9 = string;
 export type SourceLanguage1 = "en";
 export type Text6 = string;
 export type CaptureEndMs2 = number;
@@ -628,7 +638,7 @@ export type Generation4 = number;
 export type Provider4 = string;
 export type SegmentId1 = string;
 export type Sequence3 = number;
-export type SessionId9 = string;
+export type SessionId10 = string;
 export type SourceLanguage2 = "en";
 export type TargetLanguage1 = "en" | "zh-CN";
 export type TranslatedAt = string;
@@ -661,7 +671,11 @@ export type Type2 =
   | "commerce.purchase"
   | "commerce.receipt"
   | "chat.send"
-  | "chat.update";
+  | "chat.update"
+  | "draw.start"
+  | "draw.join"
+  | "draw.close"
+  | "draw.update";
 export type Version = 1;
 export type Currency3 = "CNY" | "USD" | "RUB" | "EUR" | "JPY" | "KWD";
 export type DisplayLanguage = "en" | "zh-CN";
@@ -672,8 +686,8 @@ export type ViewerId2 = string;
 export type Capability = string;
 export type Generation5 = number;
 export type PeerId1 = string;
-export type SessionId10 = string;
-export type Id9 = string;
+export type SessionId11 = string;
+export type Id10 = string;
 export type Message3 = string;
 export type OccurredAt = string;
 export type Type3 = "connection.ready" | "ping" | "pong" | "error";
@@ -1080,6 +1094,8 @@ export interface SignalEvent {
   chat_input: ChatInput | null;
   chat_update: ChatUpdate | null;
   code: Code1;
+  draw: PrizeDraw | null;
+  draw_id: DrawId;
   message: Message1;
   peer_id: PeerId;
   product_id: ProductId11;
@@ -1088,7 +1104,7 @@ export interface SignalEvent {
   role: Role1;
   sdp: Sdp;
   sender_id: SenderId1;
-  session_id: SessionId6;
+  session_id: SessionId7;
   snapshot: SessionSnapshot | null;
   speech_capability: SpeechCapability;
   speech_control: SpeechControl | null;
@@ -1105,6 +1121,14 @@ export interface IceCandidate {
   sdpMid: Sdpmid;
   usernameFragment: Usernamefragment;
 }
+export interface PrizeDraw {
+  id: Id9;
+  participant_ids: ParticipantIds;
+  session_id: SessionId5;
+  simulated: Simulated;
+  state: State2;
+  winner_id: WinnerId;
+}
 export interface SimulatedPurchase {
   created_at: CreatedAt1;
   payment_occurred: PaymentOccurred;
@@ -1112,7 +1136,7 @@ export interface SimulatedPurchase {
   product_id: ProductId12;
   quantity: Quantity2;
   request_id: RequestId;
-  session_id: SessionId5;
+  session_id: SessionId6;
   simulation: Simulation;
   viewer_id: ViewerId1;
 }
@@ -1132,7 +1156,7 @@ export interface SpeechControl {
 export interface SpeechEvent {
   generation: Generation2;
   preference_revision: PreferenceRevision;
-  session_id: SessionId7;
+  session_id: SessionId8;
   status: SpeechStatus | null;
   transcript: TranscriptSegment | null;
   translation: TranslationSegment | null;
@@ -1143,7 +1167,7 @@ export interface SpeechStatus {
   message: Message2;
   provider: Provider3;
   queue_depth: QueueDepth;
-  state: State2;
+  state: State3;
   targets: Targets;
   warmup_ms: WarmupMs;
 }
@@ -1157,7 +1181,7 @@ export interface TranscriptSegment {
   recognized_at: RecognizedAt;
   segment_id: SegmentId;
   sequence: Sequence2;
-  session_id: SessionId8;
+  session_id: SessionId9;
   source_language: SourceLanguage1;
   text: Text6;
 }
@@ -1170,7 +1194,7 @@ export interface TranslationSegment {
   provider: Provider4;
   segment_id: SegmentId1;
   sequence: Sequence3;
-  session_id: SessionId9;
+  session_id: SessionId10;
   source_language: SourceLanguage2;
   target_language: TargetLanguage1;
   translated_at: TranslatedAt;
@@ -1195,10 +1219,10 @@ export interface SpeechBind {
   capability: Capability;
   generation: Generation5;
   peer_id: PeerId1;
-  session_id: SessionId10;
+  session_id: SessionId11;
 }
 export interface StreamEvent {
-  id: Id9;
+  id: Id10;
   message: Message3;
   occurred_at: OccurredAt;
   type: Type3;

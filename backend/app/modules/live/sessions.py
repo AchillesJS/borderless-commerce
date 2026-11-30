@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 from fastapi import WebSocket, WebSocketDisconnect
 
 from app.schemas import (
+    PrizeDraw,
     SessionSnapshot,
     SignalEvent,
     SubtitlePreference,
@@ -44,6 +45,7 @@ class Session:
     product_id: UUID | None = None
     purchases: OrderedDict = field(default_factory=OrderedDict)
     chat_messages: OrderedDict = field(default_factory=OrderedDict)
+    draw: PrizeDraw | None = None
     chat_count: int = 0
     chat_ids: set[UUID] = field(default_factory=set)
 
@@ -118,6 +120,8 @@ class Sessions:
                 ),
             )
             await self.broadcast(session)
+            if session.draw:
+                await send(peer, SignalEvent(type="draw.update", draw=session.draw))
             if self.speech:
                 await self.speech.status(session)
             if self.chat and session.chat_messages:
@@ -136,7 +140,33 @@ class Sessions:
                 or event.role is not None
             ):
                 raise SignalError("identity", "Sender/session identity is bound to the socket")
-            if event.type == "chat.send":
+            if event.type in ("draw.start", "draw.join", "draw.close"):
+                if session.state != "live":
+                    raise SignalError("draw_state", "Draw requires a live session")
+                if event.type == "draw.start":
+                    if peer.role != "seller":
+                        raise SignalError("draw_role", "Only seller starts a draw")
+                    if session.draw and session.draw.state == "open":
+                        raise SignalError("draw_state", "Close the current draw first")
+                    session.draw = PrizeDraw(id=uuid4(), session_id=session.id, state="open")
+                else:
+                    draw = session.draw
+                    if not draw or draw.state != "open" or event.draw_id != draw.id:
+                        raise SignalError("draw_state", "Draw closed or stale draw ID")
+                    if event.type == "draw.join":
+                        if peer.role != "viewer":
+                            raise SignalError("draw_role", "Only actual viewers opt in")
+                        if peer.id not in draw.participant_ids:
+                            draw.participant_ids.append(peer.id)
+                    else:
+                        if peer.role != "seller":
+                            raise SignalError("draw_role", "Only seller closes a draw")
+                        draw.state = "closed"
+                        draw.winner_id = (
+                            secrets.choice(draw.participant_ids) if draw.participant_ids else None
+                        )
+                await self.broadcast_draw(session)
+            elif event.type == "chat.send":
                 await self.chat.accept(session, peer, event.chat_input)
             elif event.type == "viewer.preference":
                 value = event.viewer_preference
@@ -259,11 +289,20 @@ class Sessions:
             else:
                 raise SignalError("event", "Event not allowed from a registered client")
 
+    async def broadcast_draw(self, session):
+        await asyncio.gather(
+            *(
+                send(p, SignalEvent(type="draw.update", draw=session.draw))
+                for p in [session.seller, *session.viewers.values()]
+            )
+        )
+
     async def finish(self, session):
         if self.chat:
             await self.chat.end(session)
         if self.speech:
             await self.speech.end(session)
+        session.draw = None
         session.purchases.clear()
         # Remove authoritative registrations before notification awaits/cancellation.
         self.sessions.pop(session.id, None)
@@ -292,6 +331,11 @@ class Sessions:
             await self.finish(session)
         else:
             session.viewers.pop(peer.id, None)
+            if session.draw and session.draw.state == "open":
+                session.draw.participant_ids = [
+                    i for i in session.draw.participant_ids if i != peer.id
+                ]
+                await self.broadcast_draw(session)
             await self.broadcast(session)
 
     async def disconnect(self, peer):
